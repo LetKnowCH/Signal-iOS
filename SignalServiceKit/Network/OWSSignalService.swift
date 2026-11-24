@@ -306,12 +306,18 @@ public class OWSSignalService: OWSSignalServiceProtocol {
                     censorshipCircumventionPathPrefix = TSConstants.cdn2CensorshipPrefix
                 }
 
+
+                let usesPublicCaForLetKnowStageCDN3 =
+                    TSConstants.isUsingLetKnowService &&
+                    cdnNumber == 3 &&
+                    baseUrl.host == "cdn3-stage.letknow.info"
+
                 return self.buildUrlSession(
                     endpoint: self.buildUrlEndpoint(
                         censorshipConfigurationParams: ccParams,
                         baseUrl: baseUrl,
                         censorshipCircumventionPathPrefix: censorshipCircumventionPathPrefix,
-                        shouldUseSignalCertificate: true,
+                        shouldUseSignalCertificate: !usesPublicCaForLetKnowStageCDN3,
                     ),
                     configuration: urlSessionConfiguration,
                     maxResponseSize: maxResponseSize,
@@ -319,14 +325,35 @@ public class OWSSignalService: OWSSignalServiceProtocol {
                     onFailureCallback: { [weak self] error in
                         Task {
                             if error.isNetworkFailure {
-                                // Invalidate the cache on any network failure so
-                                // that next time we create a new session which will
-                                // re-randomize SNI headers.
+                                // Preserve the existing CDN session cache invalidation.
                                 await self?.cdnSessionCache.invalidate(key: cacheKey)
                             }
                         }
                     },
                 )
+
+
+//                return self.buildUrlSession(
+//                    endpoint: self.buildUrlEndpoint(
+//                        censorshipConfigurationParams: ccParams,
+//                        baseUrl: baseUrl,
+//                        censorshipCircumventionPathPrefix: censorshipCircumventionPathPrefix,
+//                        shouldUseSignalCertificate: true,
+//                    ),
+//                    configuration: urlSessionConfiguration,
+//                    maxResponseSize: maxResponseSize,
+//                    shouldHandleRemoteDeprecation: false,
+//                    onFailureCallback: { [weak self] error in
+//                        Task {
+//                            if error.isNetworkFailure {
+//                                // Invalidate the cache on any network failure so
+//                                // that next time we create a new session which will
+//                                // re-randomize SNI headers.
+//                                await self?.cdnSessionCache.invalidate(key: cacheKey)
+//                            }
+//                        }
+//                    },
+//                )
             },
         )
     }

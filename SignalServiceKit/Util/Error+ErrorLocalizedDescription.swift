@@ -69,6 +69,13 @@ extension Error {
         {
             return errorDescription
         }
+        let nsError = self as NSError
+
+        if nsError.domain == NSURLErrorDomain,
+           nsError.code == NSURLErrorCancelled {
+            Logger.warn("Cancelled network request reached user-facing error handling.")
+            return OWSError.genericErrorDescription()
+        }
         if CurrentAppContext().isRunningTests {
             Logger.warn("Presenting error to user without a specific localizedDescription: \(self)")
         } else {

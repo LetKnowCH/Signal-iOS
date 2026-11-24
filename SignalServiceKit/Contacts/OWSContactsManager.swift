@@ -1103,11 +1103,14 @@ extension OWSContactsManager: ContactManager {
         var phoneNumbersToIntersect = Set(signalRecipientPhoneNumbers.keys)
         phoneNumbersToIntersect.formUnion(systemContactPhoneNumbers.lazy.map { $0.rawValue.stringValue })
         phoneNumbersToIntersect.formUnion(systemContactPhoneNumbers.lazy.flatMap { $0.alternatePhoneNumbers().map { $0.stringValue } })
-        if case .deltaIntersection(let priorPhoneNumbers) = intersectionMode {
-            phoneNumbersToIntersect.subtract(priorPhoneNumbers)
-        }
         if let localNumber {
             phoneNumbersToIntersect.remove(localNumber)
+        }
+        // LetKnow's per-shard CDSI needs a full snapshot even on a delta notification.
+        // Keep `phoneNumbersToIntersect` as the original delta for Signal bookkeeping.
+        let fullPhoneNumbersForLetKnow = phoneNumbersToIntersect
+        if case .deltaIntersection(let priorPhoneNumbers) = intersectionMode {
+            phoneNumbersToIntersect.subtract(priorPhoneNumbers)
         }
 
         switch intersectionMode {
@@ -1117,8 +1120,18 @@ extension OWSContactsManager: ContactManager {
             Logger.info("Performing delta intersection for \(phoneNumbersToIntersect.count) phone numbers.")
         }
 
+        let usesLetKnowShards = TSConstants.isUsingLetKnowService && LetKnowCdsiShardFeatureFlagEnum.isEnabled
+        let lookupPhoneNumbers = usesLetKnowShards ? fullPhoneNumbersForLetKnow : phoneNumbersToIntersect
+        let deltaPhoneNumbersForNotifications = phoneNumbersToIntersect
         let intersectionPromise = Promise.wrapAsync {
-            return try await self.intersectContacts(phoneNumbersToIntersect)
+            let recipients = try await self.intersectContacts(lookupPhoneNumbers)
+            guard usesLetKnowShards else { return recipients }
+            // The Signal task queue has already merged all shard results.
+            // Preserve the original delta-only join-notification semantics.
+            return recipients.filter { recipient in
+                guard let phoneNumber = recipient.phoneNumber else { return false }
+                return deltaPhoneNumbersForNotifications.contains(phoneNumber.stringValue)
+            }
         }
         intersectionPromise.done(on: intersectionQueue) { intersectedRecipients in
             // Mark it as complete. If the app crashes after this transaction, we'll

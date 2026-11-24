@@ -172,6 +172,7 @@ final class MerchantWalletModel: ObservableObject {
         uncertain = false
         accepted = nil
         linkedEmail = nil
+        linkStatus = ""
         selectedContact = nil
         review = nil
         transferResult = nil
@@ -208,14 +209,24 @@ final class MerchantWalletModel: ObservableObject {
         let token = previous.refreshToken
         if let pending = Self.renewals[token] {
             let value = try await pending.value
-            guard try currentSession().identity == value.identity else { throw CancellationError() }
-            session = value
-            return value
+            guard let latest = try saved(),
+                  latest.identity == value.identity,
+                  latest.refreshToken == value.refreshToken else {
+                throw CancellationError()
+            }
+            session = latest
+            return latest
         }
         let pending = Task { @MainActor in
-            let next = try await api.refresh(previous)
+            var next = try await api.refresh(previous)
             guard !next.expired else { throw MerchantWalletAPI.Failure.status(401) }
-            guard try saved()?.refreshToken == token else { throw MerchantWalletAPI.Failure.status(401) }
+            guard let latest = try saved(),
+                  latest.refreshToken == token,
+                  latest.identity == previous.identity else {
+                throw MerchantWalletAPI.Failure.status(401)
+            }
+            next.stagingLinkVerified = latest.stagingLinkVerified
+            next.automaticLinkRequested = latest.automaticLinkRequested
             try save(next)
             return next
         }
@@ -287,11 +298,22 @@ final class MerchantWalletModel: ObservableObject {
                 try await signIn(owner: owner, linkWallet: linkWallet)
             }
             if session != nil {
+                guard owner == openedOwner, owner == accountKey else { return }
+                let expectedIdentity = try currentSession().identity
                 let value = try await read(api.portfolio)
+                guard !closed,
+                      !Task.isCancelled,
+                      owner == openedOwner,
+                      owner == accountKey,
+                      (try? currentSession().identity) == expectedIdentity else { return }
                 if !closed {
                     portfolio = value
                     offline = false
-                    try? keychain.setDataValue(JSONEncoder().encode(value), service: service + ".Portfolio", key: cacheKey())
+                    try? keychain.setDataValue(
+                        JSONEncoder().encode(value),
+                        service: service + ".Portfolio",
+                        key: cacheKey()
+                    )
                     if !currencies.contains(currency) || selectedBalance == nil {
                         if let code = value.report.balances.first(where: { currencies.contains($0.currency) })?.currency
                             ?? currencies.first
@@ -304,16 +326,16 @@ final class MerchantWalletModel: ObservableObject {
                 }
             }
         } catch MerchantWalletAPI.Failure.challenge(let id) {
-            guard !closed, owner == accountKey, !Task.isCancelled else { return }
+            guard !closed, owner == openedOwner, owner == accountKey, !Task.isCancelled else { return }
             challenge = id
             code = ""
         } catch let error as URLError {
-            guard !closed, owner == accountKey, !Task.isCancelled else { return }
+            guard !closed, owner == openedOwner, owner == accountKey, !Task.isCancelled else { return }
             offline = session != nil && MerchantWalletAPI.canUseOfflineData(after: error)
             if !offline { portfolio = nil }
             message = error.localizedDescription
         } catch MerchantWalletAPI.Failure.status(401) {
-            guard !closed, owner == accountKey, !Task.isCancelled else { return }
+            guard !closed, owner == openedOwner, owner == accountKey, !Task.isCancelled else { return }
             if session != nil {
                 await endSession()
                 sessionExpired = true
@@ -324,46 +346,85 @@ final class MerchantWalletModel: ObservableObject {
         } catch is CancellationError {
             return
         } catch {
-            guard !closed, owner == accountKey, !Task.isCancelled else { return }
+            guard !closed, owner == openedOwner, owner == accountKey, !Task.isCancelled else { return }
             offline = session != nil && MerchantWalletAPI.canUseOfflineData(after: error)
             if !offline { portfolio = nil }
             message = error.localizedDescription
         }
     }
 
+    private func isCurrentLinkContext(owner: String, identity: String) -> Bool {
+        !closed && openedOwner == owner && owner == accountKey
+            && (try? currentSession().identity) == identity
+    }
+
     private func checkLink(verify: Bool) async {
-        guard !Task.isCancelled, let session, !closed else { return }
+        guard !Task.isCancelled,
+              !closed,
+              let owner = openedOwner,
+              owner == accountKey,
+              let session else { return }
+        let identity = session.identity
         linkedEmail = nil
         linking = true
-        defer { if !Task.isCancelled { linking = false } }
+        defer {
+            if !Task.isCancelled, isCurrentLinkContext(owner: owner, identity: identity) {
+                linking = false
+            }
+        }
         do {
             if session.stagingLinkVerified != true {
                 guard verify || session.automaticLinkRequested == true else {
-                    linkStatus = "Link your wallet to receive payments in Signal."
+                    linkStatus = "Link your wallet to receive payments in LetKnow."
                     return
                 }
-                try await api.verifyWalletLink(session)
-                guard !closed, !Task.isCancelled, var current = try saved(), current.refreshToken == session.refreshToken
-                else { return }
+                guard let expectedSignalACI = signalAccount() else {
+                    linkStatus = "Sign in to LetKnow before linking your wallet."
+                    return
+                }
+                try await api.verifyWalletLink(session) { [weak self] in
+                    guard let self else { return false }
+                    return !Task.isCancelled
+                        && self.isCurrentLinkContext(owner: owner, identity: identity)
+                        && self.signalAccount() == expectedSignalACI
+                }
+                guard !closed,
+                      !Task.isCancelled,
+                      isCurrentLinkContext(owner: owner, identity: identity),
+                      var current = try saved(),
+                      current.identity == identity else { return }
                 current.automaticLinkRequested = false
                 current.stagingLinkVerified = true
                 try save(current)
             }
             if let chatACI {
                 let resolved = try await api.linkedEmail(for: chatACI)
-                guard !Task.isCancelled, !closed, self.chatACI == chatACI, try currentSession().identity == session.identity
-                else { return }
+                guard !Task.isCancelled,
+                      isCurrentLinkContext(owner: owner, identity: identity),
+                      self.chatACI == chatACI else { return }
                 linkedEmail = resolved
             }
+            guard !Task.isCancelled,
+                  isCurrentLinkContext(owner: owner, identity: identity) else { return }
             linkStatus = "Linked LetKnow wallet"
+        } catch is CancellationError {
+            return
+        } catch MerchantWalletAPI.LinkError.conflict {
+            guard !Task.isCancelled,
+                  isCurrentLinkContext(owner: owner, identity: identity) else { return }
+
+            linkStatus = "This wallet is already linked to another account."
         } catch MerchantWalletAPI.LinkError.unlinked {
-            guard !Task.isCancelled, !closed else { return }
+            guard !Task.isCancelled,
+                  isCurrentLinkContext(owner: owner, identity: identity) else { return }
             linkStatus = "This contact hasn’t linked a wallet yet."
         } catch MerchantWalletAPI.LinkError.mismatch {
-            guard !Task.isCancelled, !closed else { return }
+            guard !Task.isCancelled,
+                  isCurrentLinkContext(owner: owner, identity: identity) else { return }
             linkStatus = "This wallet doesn’t match the staging account."
         } catch {
-            guard !Task.isCancelled, !closed else { return }
+            guard !Task.isCancelled,
+                  isCurrentLinkContext(owner: owner, identity: identity) else { return }
             linkStatus = "Couldn’t verify the wallet link. Check the connection and try again."
         }
     }

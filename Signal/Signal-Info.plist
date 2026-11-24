@@ -10,16 +10,7 @@
 		<string>LazyDatabaseMigratorTask</string>
 	</array>
 	<key>BuildDetails</key>
-	<dict>
-		<key>DateTime</key>
-		<string>Tue Nov 17 12:20:30 UTC 2026</string>
-		<key>SignalCommit</key>
-		<string>9b14597289be2ae3311b06b5509a92866488abf3 Merge pull request #1 from LetKnowCH/feature/ios-wallet</string>
-		<key>Timestamp</key>
-		<integer>1794918031</integer>
-		<key>XCodeVersion</key>
-		<string>2600.2630</string>
-	</dict>
+	<dict/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
@@ -56,7 +47,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>4</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LOGS_EMAIL</key>

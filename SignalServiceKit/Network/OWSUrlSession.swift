@@ -264,6 +264,13 @@ public class OWSURLSession: OWSURLSessionProtocol {
     // MARK: Deinit
 
     deinit {
+#if TESTABLE_BUILD
+Logger.warn(
+    "[CDN3Diag] URLSession deinit: " +
+    "id=\(ObjectIdentifier(self)), " +
+    "activeTasks=\(taskStates.get().count)"
+)
+#endif
         // From NSURLSession.h
         // If you do not invalidate the session by calling the invalidateAndCancel() or
         // finishTasksAndInvalidate() method, your app leaks memory until it exits
@@ -301,6 +308,14 @@ public class OWSURLSession: OWSURLSessionProtocol {
     }
 
     private func handleError(_ error: any Error, originalRequest: URLRequest?, requestConfig: RequestConfig) -> OWSHTTPError {
+        let nsError = error as NSError
+
+        if requestConfig.requestUrl.host == URL(string: TSConstants.textSecureCDN3ServerURL)?.host {
+            Logger.warn(
+                "[CDN3] Request failed: method=\(originalRequest?.httpMethod ?? "unknown"), " +
+                "domain=\(nsError.domain), code=\(nsError.code)"
+            )
+        }
         if error.isNetworkFailureOrTimeout {
             return .networkFailure(.wrappedFailure(error))
         }
@@ -477,6 +492,16 @@ public class OWSURLSession: OWSURLSessionProtocol {
         let request = prepareRequest(request: request)
         let requestConfig = requestConfig(requestUrl: request.url!)
         let task = taskBlock()
+
+#if TESTABLE_BUILD
+if request.url?.host == URL(string: TSConstants.textSecureCDN3ServerURL)?.host {
+    Logger.warn(
+        "[CDN3Diag] Upload task created: " +
+        "session=\(ObjectIdentifier(self)), " +
+        "task=\(task.taskIdentifier)"
+    )
+}
+#endif
 
         let urlResponse: URLResponse?
         let responseData: Data

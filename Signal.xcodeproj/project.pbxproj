@@ -4036,6 +4036,14 @@
 		F9F797E1296CCC630025C103 /* DonationViewsUtil+Gifting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9F797E0296CCC630025C103 /* DonationViewsUtil+Gifting.swift */; };
 		F9FA363629F335E500C13830 /* ProvisioningCipherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9FA363529F335E500C13830 /* ProvisioningCipherTests.swift */; };
 		F9FAABD829DB55940004B383 /* Progress+Signal.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9FAABD729DB55940004B383 /* Progress+Signal.swift */; };
+		FA3297FF30B0133200920A24 /* LetKnowColorPaletteEnum.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA3297FE30B0133200920A24 /* LetKnowColorPaletteEnum.swift */; };
+		FA32980130B0136100920A24 /* LetKnowNavigationActionButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA32980030B0136100920A24 /* LetKnowNavigationActionButton.swift */; };
+		FA32980330B0198500920A24 /* LetKnowButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA32980230B0198500920A24 /* LetKnowButtonStyle.swift */; };
+		FA32980730B05CCB00920A24 /* LetKnowCdsiShardSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA32980630B05CCB00920A24 /* LetKnowCdsiShardSyncService.swift */; };
+		FA32980830B05CCB00920A24 /* LetKnowCdsiShardPlannerEnum.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA32980530B05CCB00920A24 /* LetKnowCdsiShardPlannerEnum.swift */; };
+		FA32980930B05CCB00920A24 /* LetKnowCdsiShardCheckpointStoreService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA32980430B05CCB00920A24 /* LetKnowCdsiShardCheckpointStoreService.swift */; };
+		FA32980B30B05D7C00920A24 /* LetKnowCdsiShardSyncServiceTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA32980A30B05D7C00920A24 /* LetKnowCdsiShardSyncServiceTest.swift */; };
+		FA32980D30B460AC00920A24 /* MerchantWalletLinkStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA32980C30B460AC00920A24 /* MerchantWalletLinkStatusView.swift */; };
 		FA56C47830A1E1DA00587495 /* letknow-stage-root-ca.cer in Resources */ = {isa = PBXBuildFile; fileRef = FA56C47730A1E1DA00587495 /* letknow-stage-root-ca.cer */; };
 		FCB11D8C1A129A76002F93FB /* CoreMedia.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FCB11D8B1A129A76002F93FB /* CoreMedia.framework */; };
 /* End PBXBuildFile section */
@@ -8367,6 +8375,14 @@
 		F9FA363529F335E500C13830 /* ProvisioningCipherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProvisioningCipherTests.swift; sourceTree = "<group>"; };
 		F9FAABD729DB55940004B383 /* Progress+Signal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Progress+Signal.swift"; sourceTree = "<group>"; };
 		FA0F334C71C5504ED07AC74C /* Pods-SignalUI.profiling.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SignalUI.profiling.xcconfig"; path = "Target Support Files/Pods-SignalUI/Pods-SignalUI.profiling.xcconfig"; sourceTree = "<group>"; };
+		FA3297FE30B0133200920A24 /* LetKnowColorPaletteEnum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetKnowColorPaletteEnum.swift; sourceTree = "<group>"; };
+		FA32980030B0136100920A24 /* LetKnowNavigationActionButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetKnowNavigationActionButton.swift; sourceTree = "<group>"; };
+		FA32980230B0198500920A24 /* LetKnowButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetKnowButtonStyle.swift; sourceTree = "<group>"; };
+		FA32980430B05CCB00920A24 /* LetKnowCdsiShardCheckpointStoreService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetKnowCdsiShardCheckpointStoreService.swift; sourceTree = "<group>"; };
+		FA32980530B05CCB00920A24 /* LetKnowCdsiShardPlannerEnum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetKnowCdsiShardPlannerEnum.swift; sourceTree = "<group>"; };
+		FA32980630B05CCB00920A24 /* LetKnowCdsiShardSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetKnowCdsiShardSyncService.swift; sourceTree = "<group>"; };
+		FA32980A30B05D7C00920A24 /* LetKnowCdsiShardSyncServiceTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LetKnowCdsiShardSyncServiceTest.swift; sourceTree = "<group>"; };
+		FA32980C30B460AC00920A24 /* MerchantWalletLinkStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MerchantWalletLinkStatusView.swift; sourceTree = "<group>"; };
 		FA56C47730A1E1DA00587495 /* letknow-stage-root-ca.cer */ = {isa = PBXFileReference; lastKnownFileType = file; path = "letknow-stage-root-ca.cer"; sourceTree = "<group>"; };
 		FC3BD9871A30A790005B96BB /* Social.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Social.framework; path = System/Library/Frameworks/Social.framework; sourceTree = SDKROOT; };
 		FCB11D8B1A129A76002F93FB /* CoreMedia.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMedia.framework; path = System/Library/Frameworks/CoreMedia.framework; sourceTree = SDKROOT; };
@@ -9039,6 +9055,7 @@
 		34A954A9271A471200B05242 /* SignalUI */ = {
 			isa = PBXGroup;
 			children = (
+				FA59C7DC30B00DDC002690D6 /* LetKnowConfiguration */,
 				D9791BB72EAA84210016AA5A /* ActionSheets */,
 				34A954D2271B4F3E00B05242 /* Appearance */,
 				3402A9D8271D953A0084CBAE /* AppLaunch */,
@@ -9808,6 +9825,7 @@
 		5075004528B09CCC001922C9 /* Discovery */ = {
 			isa = PBXGroup;
 			children = (
+				FA32980A30B05D7C00920A24 /* LetKnowCdsiShardSyncServiceTest.swift */,
 				50169694291B0627007AD709 /* ContactDiscoveryManagerTest.swift */,
 				500824CF292741D5005A5DC0 /* ContactDiscoveryV2OperationTest.swift */,
 			);
@@ -11001,6 +11019,7 @@
 		6D4E73568C185BB4375EBEB0 /* Wallet */ = {
 			isa = PBXGroup;
 			children = (
+				FA32980C30B460AC00920A24 /* MerchantWalletLinkStatusView.swift */,
 				C4839C1635514185C2466122 /* MerchantWalletAPI.swift */,
 				39D73169288C476125B85F34 /* MerchantWalletView.swift */,
 				4875C997064172F0B13317EF /* WalletHistory.swift */,
@@ -11014,7 +11033,6 @@
 				BCA8DC7A4A2934BCF61C0EE6 /* WalletOfflineView.swift */,
 				106A2A16971976F22623E357 /* MerchantWalletModel.swift */,
 			);
-			name = Wallet;
 			path = Wallet;
 			sourceTree = "<group>";
 		};
@@ -15184,6 +15202,9 @@
 		F9C5C9D5289453B100548EEE /* Discovery */ = {
 			isa = PBXGroup;
 			children = (
+				FA32980430B05CCB00920A24 /* LetKnowCdsiShardCheckpointStoreService.swift */,
+				FA32980530B05CCB00920A24 /* LetKnowCdsiShardPlannerEnum.swift */,
+				FA32980630B05CCB00920A24 /* LetKnowCdsiShardSyncService.swift */,
 				F9C5C9DC289453B100548EEE /* ContactDiscoveryError.swift */,
 				506A924E28FA232100A2EFC2 /* ContactDiscoveryManager.swift */,
 				F9C5C9D9289453B100548EEE /* ContactDiscoveryTask.swift */,
@@ -15687,6 +15708,16 @@
 				F9C9610A29A91026001E4A09 /* ChatServiceAuthTest.swift */,
 			);
 			path = Requests;
+			sourceTree = "<group>";
+		};
+		FA59C7DC30B00DDC002690D6 /* LetKnowConfiguration */ = {
+			isa = PBXGroup;
+			children = (
+				FA3297FE30B0133200920A24 /* LetKnowColorPaletteEnum.swift */,
+				FA32980030B0136100920A24 /* LetKnowNavigationActionButton.swift */,
+				FA32980230B0198500920A24 /* LetKnowButtonStyle.swift */,
+			);
+			path = LetKnowConfiguration;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -17827,6 +17858,7 @@
 				34A954E0271B4F3E00B05242 /* ColorOrGradient+SignalUI.swift in Sources */,
 				34A954E2271B4F3E00B05242 /* ColorOrGradientSwatchView.swift in Sources */,
 				76A2EB1228B57AEE00A29C24 /* ColorPickerBar.swift in Sources */,
+				FA32980130B0136100920A24 /* LetKnowNavigationActionButton.swift in Sources */,
 				88B9870A28808BF600F8C74D /* CompareSafetyNumbersActivity.swift in Sources */,
 				667E90D028E799D1005FE603 /* ConnectionsEducationSheetViewController.swift in Sources */,
 				C116A1D42C8F961000E6BDE3 /* ContactAccessLimitedReminderView.swift in Sources */,
@@ -17966,6 +17998,7 @@
 				B92E76AB2B6871520095C4DF /* ProfileDetailLabel.swift in Sources */,
 				764FE0452A2F0C0F004D2804 /* QuotedReplyModel.swift in Sources */,
 				E14EDF6E2A71AFDF00F0FD7C /* RecipientContextMenuHelper.swift in Sources */,
+				FA3297FF30B0133200920A24 /* LetKnowColorPaletteEnum.swift in Sources */,
 				506A92512900888900A2EFC2 /* RecipientPickerContainerViewController.swift in Sources */,
 				88B986F528807D6F00F8C74D /* RecipientPickerDelegate.swift in Sources */,
 				F9B652BC28D514E6006914CA /* RecipientPickerViewController.swift in Sources */,
@@ -18053,6 +18086,7 @@
 				05A180362CD1840F00579FA4 /* UIViewPropertyAnimator+SignalUI.swift in Sources */,
 				D9DD708E2E67BC53003E1A45 /* URL+Support.swift in Sources */,
 				D9A3E2302A0DABDF00E2A8B5 /* UsernameQuerier.swift in Sources */,
+				FA32980330B0198500920A24 /* LetKnowButtonStyle.swift in Sources */,
 				76896BF828415ABA00F6C8D2 /* VideoAttachmentPrepViewController.swift in Sources */,
 				3402AA97271D9E180084CBAE /* VideoEditorModel.swift in Sources */,
 				3402AA6F271D9E180084CBAE /* VideoEditorView.swift in Sources */,
@@ -18326,6 +18360,7 @@
 				3457811B23EB56B300CE01C3 /* ConversationViewController+MessageRequest.swift in Sources */,
 				34A4D8832677C59400A794E7 /* ConversationViewController+Misc.swift in Sources */,
 				34A4D88F267A402100A794E7 /* ConversationViewController+Notifications.swift in Sources */,
+				FA32980D30B460AC00920A24 /* MerchantWalletLinkStatusView.swift in Sources */,
 				4CD675C522E7CF22008010D2 /* ConversationViewController+OWS.swift in Sources */,
 				045B40922ECE406A002D3F9A /* ConversationViewController+PinnedMessages.swift in Sources */,
 				88FE237E249C22080041670F /* ConversationViewController+Scroll.swift in Sources */,
@@ -19976,6 +20011,9 @@
 				C1DD78AD2BB1CF110020F064 /* Streamable.swift in Sources */,
 				C1BF1F712BA0D7CC0004B112 /* StreamTransform.swift in Sources */,
 				72DB95AE2C8C7C7B00FD2266 /* String+OWS.swift in Sources */,
+				FA32980730B05CCB00920A24 /* LetKnowCdsiShardSyncService.swift in Sources */,
+				FA32980830B05CCB00920A24 /* LetKnowCdsiShardPlannerEnum.swift in Sources */,
+				FA32980930B05CCB00920A24 /* LetKnowCdsiShardCheckpointStoreService.swift in Sources */,
 				F9C5CDDB289453B400548EEE /* String+SSK.swift in Sources */,
 				668A010B2C2B602F007B8808 /* StringSanitizer.swift in Sources */,
 				7254654A2BA01FCC00EABFD2 /* Stripe+3DSecure.swift in Sources */,
@@ -20184,6 +20222,7 @@
 				50E51A3B2AE989C4004F9069 /* AccountAttributesTest.swift in Sources */,
 				F915A77229CB6F6F00EB6F68 /* AccountDataReportTest.swift in Sources */,
 				F908C67B29F08E4E00C3EFC4 /* AppExpiryTest.swift in Sources */,
+				FA32980B30B05D7C00920A24 /* LetKnowCdsiShardSyncServiceTest.swift in Sources */,
 				66B1E2702CB48C53005F43AC /* Array+SSKTest.swift in Sources */,
 				D92EFDEF2F69B9D80031D257 /* AttachmentBackfillManagerTest.swift in Sources */,
 				669573082C1B9ECD0092B755 /* AttachmentDownloadQueueDBTests.swift in Sources */,
@@ -21534,7 +21573,7 @@
 				CLANG_ADDRESS_SANITIZER_CONTAINER_OVERFLOW = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Signal/Signal.entitlements;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = T7C363ZDW5;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -21552,7 +21591,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LETKNOW_WALLET_DIRECTORY_HOST = wallet.stage.letknow.info;
 				LLVM_LTO = NO;
+				MARKETING_VERSION = 8.6;
 				OTHER_LDFLAGS = "$(inherited)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.suisse.ag.letKnow;
 				PRODUCT_NAME = Signal;
@@ -21796,7 +21837,7 @@
 				CLANG_ADDRESS_SANITIZER_CONTAINER_OVERFLOW = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Signal/Signal.entitlements;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = T7C363ZDW5;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				"EXCLUDED_SOURCE_FILE_NAMES[arch=*]" = Signal/test/Assets/input_video.mp4;
@@ -21814,7 +21855,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LETKNOW_WALLET_DIRECTORY_HOST = wallet.stage.letknow.info;
 				LLVM_LTO = NO;
+				MARKETING_VERSION = 8.6;
 				OTHER_LDFLAGS = "$(inherited)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.suisse.ag.letKnow;
 				PRODUCT_NAME = Signal;
@@ -22166,7 +22209,7 @@
 				CLANG_UNDEFINED_BEHAVIOR_SANITIZER_INTEGER = YES;
 				CODE_SIGN_ENTITLEMENTS = Signal/Signal.entitlements;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = T7C363ZDW5;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -22184,7 +22227,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LETKNOW_WALLET_DIRECTORY_HOST = wallet.stage.letknow.info;
 				LLVM_LTO = NO;
+				MARKETING_VERSION = 8.6;
 				OTHER_LDFLAGS = "$(inherited)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.suisse.ag.letKnow;
 				PRODUCT_NAME = Signal;
@@ -22207,7 +22252,7 @@
 				CLANG_ADDRESS_SANITIZER_CONTAINER_OVERFLOW = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = "Signal/Signal-AppStore.entitlements";
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = T7C363ZDW5;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				"EXCLUDED_SOURCE_FILE_NAMES[arch=*]" = Signal/test/Assets/input_video.mp4;
@@ -22225,7 +22270,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LETKNOW_WALLET_DIRECTORY_HOST = wallet.stage.letknow.info;
 				LLVM_LTO = NO;
+				MARKETING_VERSION = 8.6;
 				OTHER_LDFLAGS = "$(inherited)";
 				PRODUCT_BUNDLE_IDENTIFIER = com.suisse.ag.letKnow;
 				PRODUCT_NAME = Signal;

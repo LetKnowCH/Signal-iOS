@@ -43,12 +43,14 @@ struct MerchantWalletView: View {
     @State private var initials = ""
     @State private var confirmSignOut = false
     @State private var confirmHistory = false
+    @State private var didOpenInitialSend = false
     @FocusState private var focus: Field?
     var closeWallet: (() -> Void)? = nil
     var walletTabVisible: ((Bool) -> Void)? = nil
     var chatName: String? = nil
     var chatPhone: String? = nil
     var chatACI: String? = nil
+    var openSendOnLaunch = false
     var sendReceipt: (@MainActor (String) async -> Bool)? = nil
 
     private var panel: Color { scheme == .dark ? Color(uiColor: .secondarySystemGroupedBackground) : .white }
@@ -154,6 +156,12 @@ struct MerchantWalletView: View {
                         } else if page == .activity {
                             WalletHistory(model: model, hidden: hidden)
                         } else {
+                            if page == .account && chatName == nil {
+                                WalletCard {
+                                    MerchantWalletLinkStatusView(model: model)
+                                }
+                            }
+
                             walletDetails
                         }
                         if let message = model.message { Text(message).font(.footnote) }
@@ -203,16 +211,25 @@ struct MerchantWalletView: View {
             }
         }
         .tint(WalletStyle.purple)
-        .navigationTitle(chatName != nil ? "Send money" : page.rawValue)
+        .navigationTitle(chatName != nil || openSendOnLaunch ? "Send money" : page.rawValue)
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarHidden(chatName == nil)
+        .navigationBarHidden(chatName == nil && !openSendOnLaunch)
         .task {
             initials = SSKEnvironment.shared.databaseStorageRef.read { tx in
                 let name = SSKEnvironment.shared.profileManagerRef.localUserProfile(tx: tx)?.filteredFullName ?? ""
-                return name.split(whereSeparator: { $0.isWhitespace }).prefix(2).compactMap(\.first).map(String.init)
-                    .joined().uppercased()
+
+                return name
+                    .split(whereSeparator: { $0.isWhitespace })
+                    .prefix(2)
+                    .compactMap(\.first)
+                    .map(String.init)
+                    .joined()
+                    .uppercased()
             }
+
             await model.open(chatACI: chatACI)
+
+            openInitialSendIfPossible()
         }
         .onAppear { walletTabVisible?(model.session != nil) }
         .onChange(of: model.session != nil) { signedIn in
@@ -221,6 +238,13 @@ struct MerchantWalletView: View {
                 presentedForm = nil
                 selectedAsset = nil
                 page = .wallets
+            } else {
+                openInitialSendIfPossible()
+            }
+        }
+        .onChange(of: model.restoring) { restoring in
+            if !restoring {
+                openInitialSendIfPossible()
             }
         }
         .onDisappear {
@@ -298,6 +322,23 @@ struct MerchantWalletView: View {
         } else {
             page = destination
         }
+    }
+
+    private func openInitialSendIfPossible() {
+        guard openSendOnLaunch,
+              !didOpenInitialSend,
+              model.session != nil,
+              !model.restoring,
+              !model.offline,
+              !model.uncertain,
+              !model.sessionExpired
+        else {
+            return
+        }
+
+        didOpenInitialSend = true
+
+        select(.send, nil)
     }
 
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {

@@ -107,8 +107,16 @@ struct MerchantWalletAPI {
         return url
     }
 
-    func verifyWalletLink(_ session: Session) async throws {
-        _ = try await directory("", fields: ["accessToken": session.accessToken], expected: 204)
+    func verifyWalletLink(
+        _ session: Session,
+        validateSignalAccount: @escaping @MainActor () -> Bool
+    ) async throws {
+        _ = try await directory(
+            "",
+            fields: ["accessToken": session.accessToken],
+            expected: 204,
+            validateSignalAccount: validateSignalAccount
+        )
     }
 
     func linkedEmail(for aci: String) async throws -> String {
@@ -117,7 +125,7 @@ struct MerchantWalletAPI {
         return try JSONDecoder().decode(Recipient.self, from: data).email
     }
 
-    enum LinkError: Error { case unavailable, unlinked, mismatch }
+    enum LinkError: Error { case unavailable, unlinked, mismatch, conflict }
 
     static func signalCredential() async throws -> String {
         let signal = try await SSKEnvironment.shared.networkManagerRef.asyncRequest(
@@ -131,9 +139,22 @@ struct MerchantWalletAPI {
         return Data((credential.username + ":" + credential.password).utf8).base64EncodedString()
     }
 
-    private func directory(_ suffix: String, fields: [String: Any], expected: Int) async throws -> Data {
+    private func directory(
+        _ suffix: String,
+        fields: [String: Any],
+        expected: Int,
+        validateSignalAccount: (@MainActor () -> Bool)? = nil
+    ) async throws -> Data {
         let url = try directoryURL("/v1/wallet-link" + suffix)
+        try Task.checkCancellation()
+        if let validateSignalAccount {
+            guard await validateSignalAccount() else { throw CancellationError() }
+        }
         let auth = try await directoryCredential()
+        try Task.checkCancellation()
+        if let validateSignalAccount {
+            guard await validateSignalAccount() else { throw CancellationError() }
+        }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("Basic " + auth, forHTTPHeaderField: "Authorization")
@@ -144,6 +165,21 @@ struct MerchantWalletAPI {
         case expected: return data
         case 404: throw LinkError.unlinked
         case 403: throw LinkError.mismatch
+        case 409 where suffix.isEmpty:
+            struct WalletLinkErrorResponseModel: Decodable {
+                let error: String
+            }
+
+            let response = try? JSONDecoder().decode(
+                WalletLinkErrorResponseModel.self,
+                from: data
+            )
+
+            if response?.error == "link_conflict" {
+                throw LinkError.conflict
+            }
+
+            throw LinkError.unavailable
         default: throw LinkError.unavailable
         }
     }

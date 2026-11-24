@@ -46,12 +46,20 @@ struct UploadEndpointCDN3: UploadEndpoint {
         let response: HTTPResponse
         do {
             let url = attempt.uploadLocation.appendingPathComponent(uploadForm.cdnKey)
+
+            attempt.logger.warn("[CDN3Diag] HEAD begin")
+
             response = try await urlSession.performRequest(
                 url.absoluteString,
                 method: .head,
                 headers: headers,
             )
         } catch {
+            let nsError = error as NSError
+            attempt.logger.warn(
+                "[CDN3Diag] HEAD failed: domain=\(nsError.domain), code=\(nsError.code)"
+            )
+
             switch error.httpStatusCode ?? 0 {
             case 404, 410, 403:
                 return .uploaded(0)

@@ -101,6 +101,10 @@ public class HTTPUtils {
                 Logger.verbose("curl for request: \(echoCommand)")
                 curlComponents.append("--data-binary")
                 curlComponents.append("@\(filename)")
+            case "application/offset+octet-stream":
+                Logger.debug("Skipping curl logging for resumable CDN upload.")
+                return
+
             default:
                 owsFailDebug("Unknown content type: \(contentType ?? "<nil>")")
             }

@@ -6,6 +6,15 @@ import Foundation
 import GRDB
 import LibSignalClient
 
+/// DEBUG-only until DevOps confirms independently reusable Nitro CDSI shard tokens.
+enum LetKnowCdsiShardFeatureFlagEnum {
+    #if DEBUG
+    static let isEnabled = true
+    #else
+    static let isEnabled = false
+    #endif
+}
+
 // MARK: -
 
 protocol ContactDiscoveryV2PersistentState {
@@ -125,6 +134,8 @@ final class ContactDiscoveryV2Operation<ConnectionType: ContactDiscoveryConnecti
 
     private let remoteAttestation: Shims.RemoteAttestation
 
+    private let mode: ContactDiscoveryMode
+
     convenience init(
         db: any DB,
         e164sToLookup: Set<E164>,
@@ -140,6 +151,7 @@ final class ContactDiscoveryV2Operation<ConnectionType: ContactDiscoveryConnecti
             udManager: udManager,
             connectionImpl: connectionImpl,
             remoteAttestation: remoteAttestation,
+            mode: mode,
         )
     }
 
@@ -150,7 +162,9 @@ final class ContactDiscoveryV2Operation<ConnectionType: ContactDiscoveryConnecti
         udManager: any OWSUDManager,
         connectionImpl: ConnectionType,
         remoteAttestation: any Shims.RemoteAttestation,
+        mode: ContactDiscoveryMode = .contactIntersection,
     ) {
+        self.mode = mode
         self.db = db
         self.e164sToLookup = e164sToLookup
         self.persistentState = persistentState
@@ -162,20 +176,28 @@ final class ContactDiscoveryV2Operation<ConnectionType: ContactDiscoveryConnecti
     func perform() async throws -> [ContactDiscoveryResult] {
         do {
             let cdsiAuth = try await self.remoteAttestation.authForCDSI()
-            let request = try self.buildRequest()
 
-            // LetKnow currently uses its Stage Nitro CDSI for real network connections
-            // in both Debug and TestFlight builds. Test connections retain their mocks.
+            // Only the real LetKnow Net connection uses the custom Nitro transport.
+            // Stateful lookups use independent, durable per-shard tokens.
             if TSConstants.isUsingLetKnowService,
                ConnectionType.self == LibSignalClient.Net.self {
+                let client = try NitroContactDiscovery.letKnowStage()
+                if persistentState != nil && LetKnowCdsiShardFeatureFlagEnum.isEnabled {
+                    return try await performLetKnowShardedLookup(
+                        client: client,
+                        username: cdsiAuth.username,
+                        password: cdsiAuth.password
+                    )
+                }
                 return try await performLetKnowLookup(
-                    client: NitroContactDiscovery.letKnowStage(),
-                    request: request,
+                    client: client,
+                    request: buildRequest(),
                     username: cdsiAuth.username,
                     password: cdsiAuth.password
                 )
             }
 
+            let request = try self.buildRequest()
             let auth = LibSignalClient.Auth(username: cdsiAuth.username, password: cdsiAuth.password)
             let tokenResult = try await self.connectionImpl.performRequest(request, auth: auth)
 
@@ -231,6 +253,18 @@ final class ContactDiscoveryV2Operation<ConnectionType: ContactDiscoveryConnecti
             discardedE164s: discardedE164s
         )
 
+
+#if DEBUG
+Logger.warn(
+    "[CDSI-LIMIT] total=\(e164sToLookup.count), "
+        + "new=\(request.newE164s.count), "
+        + "previous=\(retainedE164s.count), "
+        + "discard=\(discardedE164s.count), "
+        + "hasToken=\(request.token != nil)"
+)
+#endif
+
+
         let response = try await client.lookup(
             username: username,
             password: password,
@@ -252,6 +286,86 @@ final class ContactDiscoveryV2Operation<ConnectionType: ContactDiscoveryConnecti
             }
             guard let e164 = E164("+\(record.e164)") else {
                 throw OWSAssertionError("Malformed E164 in Nitro CDSI response")
+            }
+            return ContactDiscoveryResult(
+                e164: e164,
+                pni: Pni(fromUUID: pniUUID),
+                aci: record.aci.map { Aci(fromUUID: $0) }
+            )
+        }
+    }
+
+    /// Stateful LetKnow CDSI. Each shard owns exactly one Nitro token and its E.164 membership.
+    /// Contact intersection supplies the full phone-number snapshot from OWSContactsManager.
+    /// Outgoing-message lookups add numbers without discarding other shards' memberships.
+    private func performLetKnowShardedLookup(
+        client: NitroContactDiscovery,
+        username: String,
+        password: String
+    ) async throws -> [ContactDiscoveryResult] {
+        guard let accountScope = DependenciesBridge.shared.tsAccountManager
+            .localIdentifiersWithMaybeSneakyTransaction?.aci.serviceIdString
+        else {
+            throw OWSAssertionError("No registered ACI for stateful LetKnow CDSI")
+        }
+
+        let aciUakPairs = db.read { tx in
+            udManager.fetchAllAciUakPairs(tx: tx)
+        }
+        let accessKeys = try aciUakPairs.map { aci, uak in
+            guard let uuid = UUID(uuidString: aci.serviceIdString) else {
+                throw OWSAssertionError("Malformed ACI in CDSI access-key list")
+            }
+            return try NitroContactDiscovery.AccessKey(aci: uuid, key: uak.keyData)
+        }
+        guard accessKeys.count <= 1_000 else {
+            throw OWSAssertionError("LetKnow Nitro CDSI supports at most 1000 access keys per request")
+        }
+
+        let currentE164s = try Set(e164sToLookup.map(Self.numericE164))
+        let retainsUnrequestedNumbers: Bool
+        switch mode {
+        case .contactIntersection:
+            retainsUnrequestedNumbers = false
+        case .outgoingMessage:
+            retainsUnrequestedNumbers = true
+        case .oneOffUserRequest:
+            throw OWSAssertionError("One-off CDSI must not use persistent shards")
+        }
+
+        let service = LetKnowCdsiShardSyncService(store: LetKnowCdsiShardCheckpointStoreService())
+        let executed = try await service.execute(
+            accountScope: accountScope,
+            currentE164s: currentE164s,
+            retainsUnrequestedNumbers: retainsUnrequestedNumbers,
+            performLookup: { request, token, onPreparedToken in
+                let response = try await client.lookup(
+                    username: username,
+                    password: password,
+                    newE164s: request.newE164s,
+                    previousE164s: request.previousE164s,
+                    discardE164s: request.discardE164s,
+                    accessKeys: accessKeys,
+                    token: token ?? Data(),
+                    onToken: onPreparedToken
+                )
+                Logger.info("CDSv2: Consumed \(response.permitsUsed) tokens (LetKnow Nitro shard)")
+                return response.records
+            },
+            e164Of: { $0.e164 }
+        )
+        Logger.info(
+            "CDSv2 shards: requests=\(executed.result.requestCount), "
+                + "numbers=\(executed.result.inputCount), "
+                + "recovered=\(executed.result.recoveredIncompleteRun)"
+        )
+
+        // The existing Signal task queue performs recipient merging after `perform()`.
+        // Never publish records from a partial multi-shard run.
+        return try executed.records.compactMap { record in
+            guard let pniUUID = record.pni else { return nil }
+            guard let e164 = E164("+\(record.e164)") else {
+                throw OWSAssertionError("Malformed E164 in Nitro CDSI shard response")
             }
             return ContactDiscoveryResult(
                 e164: e164,
@@ -312,6 +426,13 @@ final class ContactDiscoveryV2Operation<ConnectionType: ContactDiscoveryConnecti
         )
     }
 
+    private var usesLetKnowShardState: Bool {
+        TSConstants.isUsingLetKnowService
+            && LetKnowCdsiShardFeatureFlagEnum.isEnabled
+            && ConnectionType.self == LibSignalClient.Net.self
+            && persistentState != nil
+    }
+
     // MARK: - Errors
 
     private func handle(error: Error) async -> Error {
@@ -330,7 +451,9 @@ final class ContactDiscoveryV2Operation<ConnectionType: ContactDiscoveryConnecti
     private func handle(nitroFailure: NitroContactDiscovery.Failure) async -> ContactDiscoveryError {
         switch nitroFailure {
         case .invalidToken:
-            await persistentState?.reset()
+            if !usesLetKnowShardState {
+                await persistentState?.reset()
+            }
             return .invalidToken
         case .unauthorized:
             return .terminalError("LetKnow CDSI authentication rejected")
@@ -348,9 +471,11 @@ final class ContactDiscoveryV2Operation<ConnectionType: ContactDiscoveryConnecti
             Logger.warn("CDSv2: Rate limited until \(retryAfterDate): \(message)")
             return ContactDiscoveryError.rateLimit(retryAfter: retryAfterDate)
         case .cdsiInvalidToken:
-            // If the token is wrong, throw away the current token. The next request
-            // will get a new, valid token, at the cost of consuming additional quota.
-            await persistentState?.reset()
+            // In sharded mode, the interrupted-run marker safely invalidates touched tokens.
+            // Do not corrupt the separate legacy single-token state.
+            if !usesLetKnowShardState {
+                await persistentState?.reset()
+            }
             return ContactDiscoveryError.invalidToken
         case .networkProtocolError(let message),
              .webSocketError(let message),
