@@ -70,10 +70,10 @@ extension UIColor.Signal {
 
     public static var ultramarine: UIColor {
         UIColor.byRGBHex(
-            light: 0x2267F5,
-            lightHighContrast: 0x0A43B9,
-            dark: 0x2D70FA,
-            darkHighContrast: 0x5D92FF,
+            light: 0x702FAD,
+            lightHighContrast: 0x702FAD,
+            dark: 0x702FAD,
+            darkHighContrast: 0x702FAD,
         )
     }
 

@@ -184,7 +184,7 @@ public extension UIColor {
     /// Nav Bar, Primary Buttons
     class var ows_accentBlue: UIColor {
         // Ultramarine UI
-        return UIColor(rgbHex: 0x2C6BED)
+        return UIColor(rgbHex: 0x702FAD)
     }
 
     /// Making calls, success states

@@ -167,7 +167,7 @@ class GroupAttributesEditorHelper: NSObject {
     static func buildCameraButtonForCorner() -> UIView {
         let cameraImageContainer = UIView()
         cameraImageContainer.autoSetDimensions(to: CGSize.square(32))
-        cameraImageContainer.backgroundColor = Theme.isDarkThemeEnabled ? .ows_gray15 : UIColor(rgbHex: 0xf8f9f9)
+        cameraImageContainer.backgroundColor = .Signal.accent
         cameraImageContainer.layer.cornerRadius = 16
 
         cameraImageContainer.layer.shadowColor = UIColor.black.cgColor
@@ -185,7 +185,7 @@ class GroupAttributesEditorHelper: NSObject {
         secondaryShadowView.autoPinEdgesToSuperviewEdges()
 
         let cameraImageView = UIImageView(image: Theme.iconImage(.buttonCamera))
-        cameraImageView.tintColor = Theme.isDarkThemeEnabled ? .ows_gray80 : .ows_black
+        cameraImageView.tintColor = .white
         cameraImageView.autoSetDimensions(to: CGSize.square(20))
         cameraImageView.contentMode = .scaleAspectFit
 

@@ -290,6 +290,11 @@ public extension UIBarButtonItem {
     ) {
         self.init(title: title, style: style, target: target, action: action)
         self.accessibilityIdentifier = accessibilityIdentifier
+
+        if #available(iOS 26, *), style == .done {
+            self.style = .prominent
+            self.tintColor = .Signal.accent
+        }
     }
 
     convenience init(
@@ -395,7 +400,11 @@ public extension UIBarButtonItem {
         _ systemItem: UIBarButtonItem.SystemItem,
         action: @escaping () -> Void,
     ) -> UIBarButtonItem {
-        ClosureBarButtonItem(systemItem: systemItem, action: action)
+        let barButtonItem = ClosureBarButtonItem(systemItem: systemItem, action: action)
+        if #available(iOS 26, *), systemItem == .done {
+            barButtonItem.tintColor = .Signal.accent
+        }
+        return barButtonItem
     }
 
     /// Creates a "Cancel" bar button which performs the action in the provided closure.

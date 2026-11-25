@@ -61,7 +61,7 @@ public class NewGroupConfirmViewController: OWSTableViewController2 {
                 "NEW_GROUP_CREATE_BUTTON",
                 comment: "The title for the 'create group' button.",
             ),
-            style: .plain,
+            style: .done,
             target: self,
             action: #selector(createNewGroup),
             accessibilityIdentifier: UIView.accessibilityIdentifier(in: self, name: "create"),

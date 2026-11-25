@@ -165,12 +165,6 @@ class RegistrationPhoneNumberViewController: OWSViewController {
         return result
     }()
 
-    private lazy var nextButton = LetKnowNavigationActionButton(
-        title: CommonStrings.nextButton,
-        target: self,
-        action: #selector(didTapNext)
-    )
-
     private lazy var cancelButton = UIButton(
         configuration: .mediumSecondary(title: CommonStrings.cancelButton),
         primaryAction: UIAction { [weak self] _ in
@@ -188,16 +182,17 @@ class RegistrationPhoneNumberViewController: OWSViewController {
             customView: contextButton,
             accessibilityIdentifier: "registration.verificationCode.contextButton",
         )
-
-        let nextBarButtonItem = UIBarButtonItem(customView: nextButton)
-        nextBarButtonItem.accessibilityIdentifier = "registration.phonenumber.nextButton"
-        nextButton.accessibilityIdentifier = "registration.phonenumber.nextButton"
-
-        if #available(iOS 26.0, *) {
-            nextBarButtonItem.hidesSharedBackground = true
-        }
-
-        navigationItem.rightBarButtonItem = nextBarButtonItem
+        navigationItem.rightBarButtonItem = {
+            let barButtonItem = UIBarButtonItem(
+                title: CommonStrings.nextButton,
+                style: .done,
+                target: self,
+                action: #selector(didTapNext),
+                accessibilityIdentifier: "registration.phonenumber.nextButton",
+            )
+            barButtonItem.tintColor = .Signal.accent
+            return barButtonItem
+        }()
 
         let stackView = addStaticContentStackView(
             arrangedSubviews: [
@@ -308,9 +303,8 @@ class RegistrationPhoneNumberViewController: OWSViewController {
             nowTimer?.invalidate()
             nowTimer = nil
         }
-        let isNextEnabled = canSubmit(isBlockedByValidationError: isBlockedByValidationError)
-        nextButton.isEnabled = isNextEnabled
-        navigationItem.rightBarButtonItem?.isEnabled = isNextEnabled
+
+        navigationItem.rightBarButtonItem?.isEnabled = canSubmit(isBlockedByValidationError: isBlockedByValidationError)
 
         phoneNumberInput.isEnabled = canChangePhoneNumber
 

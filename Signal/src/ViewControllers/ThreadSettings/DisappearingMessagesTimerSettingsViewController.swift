@@ -267,6 +267,7 @@ struct DisappearingMessagesTimerSettingsView: View {
                             switch viewModel.selection {
                             case .preset(let selectedPreset) where selectedPreset == preset:
                                 Image(.check)
+                                    .foregroundStyle(Color.Signal.accent)
                             case .preset, .custom:
                                 Color.clear
                                     .frame(width: 24)
@@ -291,6 +292,7 @@ struct DisappearingMessagesTimerSettingsView: View {
                             switch viewModel.selection {
                             case .custom:
                                 Image(.check)
+                                    .foregroundStyle(Color.Signal.accent)
                             case .preset:
                                 Color.clear
                                     .frame(width: 24)

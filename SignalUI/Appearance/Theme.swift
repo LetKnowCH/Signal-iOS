@@ -59,7 +59,7 @@ public final class Theme {
         // Using UIText{View,Field}.appearance().keyboardAppearance crashes due to a bug in UIKit,
         // so we don't do it.
 
-        UITableViewCell.appearance().tintColor = primaryIconColor
+        UITableViewCell.appearance().tintColor = .Signal.accent
         UIToolbar.appearance().tintColor = .ows_accentBlue
 
         // If we set NSShadowAttributeName, the NSForegroundColorAttributeName value is ignored.
