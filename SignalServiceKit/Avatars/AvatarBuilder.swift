@@ -631,6 +631,9 @@ public class AvatarBuilder {
             case .text(let text, let theme):
                 return "text.\(text).\(theme.rawValue)"
             case .tintedImage(let name, let theme):
+                if name == "group-resizable" {
+                    return "tintedImage.\(name).\(theme.rawValue).letknow-v1"
+                }
                 return "tintedImage.\(name).\(theme.rawValue)"
             case .avatarIcon(let icon, let theme):
                 return "avatarIcon.\(icon.rawValue).\(theme.rawValue)"
@@ -1077,14 +1080,25 @@ public class AvatarBuilder {
         let margin = avatarImageMargins(diameter: diameterPixels)
         let totalIconDiamterPixels = diameterPixels - margin.totalWidth
 
+        let isDefaultGroupAvatar = tintedImageName == "group-resizable"
+
         return buildAvatar(
             diameterPixels: diameterPixels,
             backgroundColor: theme.backgroundColor,
         ) { context in
+            if isDefaultGroupAvatar {
+                let layer = CAGradientLayer()
+                layer.frame = CGRect(origin: .zero, size: .square(diameterPixels))
+                layer.colors = [UIColor(rgbHex: 0xA465DF).cgColor, UIColor(rgbHex: 0x702FAD).cgColor]
+                layer.startPoint = CGPoint(x: 0.5, y: 0.0)
+                layer.endPoint = CGPoint(x: 0.5, y: 1.0)
+                layer.render(in: context)
+            }
+
             drawIconInAvatar(
                 icon: image,
                 iconSizePixels: CGSize(square: totalIconDiamterPixels),
-                iconColor: theme.foregroundColor,
+                iconColor: isDefaultGroupAvatar ? .white : theme.foregroundColor,
                 diameterPixels: diameterPixels,
                 context: context,
             )
