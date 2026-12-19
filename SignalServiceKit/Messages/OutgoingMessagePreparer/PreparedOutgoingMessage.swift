@@ -236,6 +236,29 @@ public class PreparedOutgoingMessage {
 
     // MARK: - Sending
 
+    public func validateStorySendPolicy() throws {
+        guard TSConstants.isUsingLetKnowService else { return }
+        switch messageType {
+        case .story:
+            throw StoriesDisabledErrorEnum.disabled
+        case .persisted(let persisted):
+            if persisted.message.isStoryReply {
+                throw StoriesDisabledErrorEnum.disabled
+            }
+        case .editMessage(let edit):
+            if edit.editedMessage.isStoryReply {
+                throw StoriesDisabledErrorEnum.disabled
+            }
+        case .transient(let message):
+            if let transcript = message as? OutgoingStorySentMessageTranscript, !transcript.isRecipientUpdate {
+                throw StoriesDisabledErrorEnum.disabled
+            }
+            if let resendResponse = message as? OWSOutgoingResendResponse {
+                try resendResponse.validateStoryReplayPolicy()
+            }
+        }
+    }
+
     public func send<T>(_ sender: (TSOutgoingMessage) async throws -> T) async throws -> T {
         return try await sender(messageForSending)
     }

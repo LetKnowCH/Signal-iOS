@@ -494,7 +494,8 @@ public class ChatListViewController: OWSViewController, HomeTabViewController {
                 }
                 self?.updateBackupIAPNotFoundLocallyAlertsWithSneakyTx()
             }
-        } else if viewState.settingsButtonCreator.hasUnreadPaymentNotification {
+        } else if !TSConstants.isUsingLetKnowService,
+                  viewState.settingsButtonCreator.hasUnreadPaymentNotification {
             badgeColor = .Signal.accent
             onDidDismissContextMenu = {}
         } else if viewState.settingsButtonCreator.hasConsumedMediaTierCapacity {
@@ -1396,6 +1397,7 @@ extension ChatListViewController {
             break
 
         case .payments:
+            guard !TSConstants.isUsingLetKnowService else { break }
             let paymentsSettings = PaymentsSettingsViewController(mode: .inAppSettings, appReadiness: appReadiness)
             viewControllers += [paymentsSettings]
 
@@ -1405,6 +1407,7 @@ extension ChatListViewController {
             viewControllers += [paymentsSettings, paymentsDetail]
 
         case .paymentsTransferIn:
+            guard !TSConstants.isUsingLetKnowService else { break }
             let paymentsSettings = PaymentsSettingsViewController(mode: .inAppSettings, appReadiness: appReadiness)
             let paymentsTransferIn = PaymentsTransferInViewController()
             viewControllers += [paymentsSettings, paymentsTransferIn]
@@ -1447,6 +1450,7 @@ extension ChatListViewController {
             internalCompletion = { profile.presentUsernameLinkCorruptedResolution() }
 
         case let .donate(donateMode):
+            guard !TSConstants.isUsingLetKnowService else { return }
             guard
                 DonationUtilities.canDonate(
                     inMode: donateMode.asDonationMode,

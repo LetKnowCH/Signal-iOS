@@ -61,6 +61,7 @@ enum DebugLogs {
 
     @MainActor
     static func submitLogs(supportTag: String? = nil, dumper: DebugLogDumper, completion: (() -> Void)? = nil) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         let submitLogsCompletion = {
             if let completion {
                 // Wait a moment. If the user opens a URL, it needs a moment to complete.
@@ -223,6 +224,7 @@ enum DebugLogs {
     }
 
     static func exportLogs() {
+        guard !TSConstants.isUsingLetKnowService else { return }
         AssertIsOnMainThread()
         switch collectLogs() {
         case let .success(logsDirPath):
@@ -244,6 +246,12 @@ enum DebugLogs {
     /// method is called from the database recovery flow. Notably, the database
     /// isn't available in that flow.
     static func uploadLogs(dumper: DebugLogDumper) async throws(UploadDebugLogError) -> URL {
+        guard !TSConstants.isUsingLetKnowService else {
+            throw UploadDebugLogError(localizedErrorMessage: OWSLocalizedString(
+                "LETKNOW_DEBUG_LOG_UPLOAD_DISABLED",
+                comment: "Error when debug log upload is disabled",
+            ))
+        }
         // Phase 1: Dump any additional details that are relevant.
         dumper.dump()
         Logger.info("About to zip debug logs")

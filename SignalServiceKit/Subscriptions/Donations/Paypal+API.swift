@@ -46,6 +46,7 @@ public extension Paypal {
         paymentId: String,
         approvalParams: OneTimePaymentWebAuthApprovalParams,
     ) async throws -> String {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         let confirmOneTimePaymentRequest = OWSRequestFactory.oneTimePaypalConfirmPayment(
             integerMoneyValue: DonationUtilities.integralAmount(for: amount),
             inCurrencyCode: amount.currencyCode,
@@ -86,6 +87,7 @@ public extension Paypal {
     static func createSignalPaymentMethodForSubscription(
         subscriberId: Data,
     ) async throws -> SubscriptionAuthorizationParams {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         let request = OWSRequestFactory.subscriptionCreatePaypalPaymentMethodRequest(
             subscriberID: subscriberId,
             returnURL: Self.webAuthReturnUrl,

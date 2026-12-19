@@ -134,6 +134,7 @@ class ForwardMessageViewController: OWSNavigationController {
         from fromViewController: UIViewController,
         delegate: ForwardMessageDelegate,
     ) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         let attachmentLimits = OutgoingAttachmentLimits.currentLimits()
         var attachments: [PreviewableAttachment] = []
         var textAttachment: TextAttachment?
@@ -267,6 +268,14 @@ extension ForwardMessageViewController {
         let textMessage = self.textMessage?.strippedOrNil
 
         let recipientConversations = self.selectedConversations
+        if TSConstants.isUsingLetKnowService,
+           recipientConversations.contains(where: { $0.outgoingMessageType == .storyMessage }) {
+            Self.showAlertForForwardError(
+                error: StoriesDisabledErrorEnum.disabled,
+                forwardedInteractionCount: content.allItems.count,
+            )
+            return
+        }
         do {
             let outgoingMessageRecipientThreads = try await self.outgoingMessageRecipientThreads(for: recipientConversations)
             try SSKEnvironment.shared.databaseStorageRef.write { transaction in
@@ -310,7 +319,11 @@ extension ForwardMessageViewController {
             }
             // _Enqueue_ each item serially.
             for item in sortedItems {
-                try await self.send(item: item, toOutgoingMessageRecipientThreads: outgoingMessageRecipientThreads)
+                try await self.send(
+                    item: item,
+                    toOutgoingMessageRecipientThreads: outgoingMessageRecipientThreads,
+                    recipientConversations: recipientConversations,
+                )
             }
             // The user may have added an additional text message to the forward.
             // It should be sent last.
@@ -326,13 +339,19 @@ extension ForwardMessageViewController {
                 recipientThreads: outgoingMessageRecipientThreads,
             )
         } catch {
-            owsFailDebug("Error: \(error)")
+            if !(error is StoriesDisabledErrorEnum) {
+                owsFailDebug("Error: \(error)")
+            }
 
             Self.showAlertForForwardError(error: error, forwardedInteractionCount: content.allItems.count)
         }
     }
 
-    private func send(item: ForwardMessageItem, toOutgoingMessageRecipientThreads outgoingMessageRecipientThreads: [TSThread]) async throws {
+    private func send(
+        item: ForwardMessageItem,
+        toOutgoingMessageRecipientThreads outgoingMessageRecipientThreads: [TSThread],
+        recipientConversations: [ConversationItem],
+    ) async throws {
         if let stickerMetadata = item.stickerMetadata {
             let stickerInfo = stickerMetadata.stickerInfo
             if StickerManager.isStickerInstalled(stickerInfo: stickerInfo) {
@@ -354,7 +373,7 @@ extension ForwardMessageViewController {
             }
         } else if !item.attachments.isEmpty {
             // TODO: What about link previews in this case?
-            let conversations = selectedConversations
+            let conversations = TSConstants.isUsingLetKnowService ? recipientConversations : selectedConversations
             _ = try await AttachmentMultisend.enqueueApprovedMedia(
                 conversations: conversations,
                 approvedMessageBody: item.messageBody,
@@ -366,7 +385,7 @@ extension ForwardMessageViewController {
             // if the original was sent recently (if not the image could be stale)
             _ = try await AttachmentMultisend.enqueueTextAttachment(
                 textAttachment.asUnsentAttachment(),
-                to: selectedConversations,
+                to: TSConstants.isUsingLetKnowService ? recipientConversations : selectedConversations,
             )
         } else if let messageBody = item.messageBody {
             let linkPreviewDraft = item.linkPreviewDraft
@@ -376,7 +395,11 @@ extension ForwardMessageViewController {
 
             // Send the text message to any selected story recipients as a text story
             // with default styling.
-            _ = try await StorySharing.enqueueTextStory(with: messageBody, linkPreviewDraft: linkPreviewDraft, to: selectedConversations)
+            _ = try await StorySharing.enqueueTextStory(
+                with: messageBody,
+                linkPreviewDraft: linkPreviewDraft,
+                to: TSConstants.isUsingLetKnowService ? recipientConversations : selectedConversations,
+            )
         } else {
             throw ForwardError.invalidInteraction
         }
@@ -526,6 +549,10 @@ extension ForwardMessageViewController {
                 ),
         )
 
+        if error is StoriesDisabledErrorEnum {
+            OWSActionSheets.showErrorAlert(message: genericErrorMessage)
+            return
+        }
         guard let forwardError = error as? ForwardError else {
             owsFailDebug("Error: \(error).")
             OWSActionSheets.showErrorAlert(message: genericErrorMessage)

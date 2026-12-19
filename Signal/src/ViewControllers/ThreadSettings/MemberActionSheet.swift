@@ -422,6 +422,7 @@ extension MemberActionSheet: ConversationHeaderDelegate {
     var isGroupV1Thread: Bool { groupViewHelper?.isGroupV1Thread == true }
 
     func presentStoryViewController() {
+        guard !TSConstants.isUsingLetKnowService else { return }
         dismiss(animated: true) {
             let vc = StoryPageViewController(context: self.thread.storyContext, spoilerState: self.spoilerState)
             self.fromViewController?.present(vc, animated: true)

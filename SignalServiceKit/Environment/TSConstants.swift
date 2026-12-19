@@ -180,7 +180,7 @@ public class TSConstantsProduction: TSConstantsProtocol {
     public let sfuTestURL = "https://calling.stage.letknow.info:8445"
     public let svr2URL = "wss://svr2.stage.letknow.info:8446"
     public let registrationCaptchaURL = "https://chat.stage.letknow.info/v1/captcha/registration"
-    public let challengeCaptchaURL = "https://signalcaptchas.org/challenge/generate.html"
+    public let challengeCaptchaURL = "https://chat.stage.letknow.info/v1/captcha/challenge"
     public let kUDTrustRoots = ["BauR5nkOg3c57jiVRudkJiH0Jbw7vm5hJ8R9RY6mWOha"]
     public let updatesURL = "https://updates.signal.org"
     public let updates2URL = "https://updates2.signal.org"
@@ -210,9 +210,19 @@ public class TSConstantsProduction: TSConstantsProtocol {
     /// to perform a migration, check out `ZkParamsMigrator`.
     public let serverPublicParams = Data(base64Encoded: "ALh1pN5sy9xpGBo5A09b3/PuPw3jWs8gkBOzDUsqHwtUbpbOK+xrUgqinsPbrI9YZO2NuCOAtxdbhpgKXJqny1p4TcIylJVMvMUcPNG7JhEZNMbja/lnjfXFNzXngdioAha/bnTSO4H3fM4DPMqzJxzk1MS4bH0K1DfYneWbolFyWl064ok6/X1R073/qSlQYms33sEhYlyyXYYWiLtbLGFUX0XH+X89l0051l8+gr0z6NHJZugKOCxbRNMTSm4oBaiO3kLlxvxACgfTfuZQRhpw1nZ387PJbCQIEORl8LR5tMTL0B9lwDgxmh/RS2d4ht0zmh2w2ydPLxC2GNyLd1oouHqY+s3eZ0kp1/Tn2Zz8vO/wMaQ46xMzn16HR5hgJvS4Ase/6xf84yMnEMSGMZom2KwQNLeo0WxvOn8tE74zVjCu2MjNwsZ8iMwQBHMBkhOiZtNDqQz9KvkxseP68gNCPjcj4IuWRbBvMpgFK+wtd3pcIHawd1d4CyHpboppNKpBBi66twO4gpiLNpnY4uQ9K8g9XS/KOV+krjOlSkMStE78my1bhhkKcvtM8IvwELmYHYKOFADSZKEak7KrPFIChBRR87sGv8ytf2lLLDpTFeHiemnN/pyc+e/OFEQjHuw1OVoAqhHLsc7a8OYr85uY4e7dLiweBxjwDf22PgB15PRvIZPkNooHVvjP9xJKQVcHJAhzW32Qp/a6n5t3WzKAJ0cNHuOq2vxL6hoSE4AL3xO7ZkIDmoKmxm0rb6hZa157btmVkLEAOT8rwGuVBfKu2zuWmyxw6C3gXtv/v6R5AEO7OL2aMNLyJ8ya1uVfJJASTojKIj+Z+NFCzW4+yivuKYI8HfiPg89EjT+VeqAYlQb3yQVtpTxdXCCsUHKmDw==")!
 
-    public let callLinkPublicParams = Data(base64Encoded: "AByD873dTilmOSG0TjKrvpeaKEsUmIO8Vx9BeMmftwUs9v7ikPwM8P3OHyT0+X3EUMZrSe9VUp26Wai51Q9I8mdk0hX/yo7CeFGJyzoOqn8e/i4Ygbn5HoAyXJx5eXfIbqpc0bIxzju4H/HOQeOpt6h742qii5u/cbwOhFZCsMIbElZTaeU+BWMBQiZHIGHT5IE0qCordQKZ5iPZom0HeFa8Yq0ShuEyAl0WINBiY6xE3H/9WnvzXBbMuuk//eRxXgzO8ieCeK8FwQNxbfXqZm6Ro1cMhCOF3u7xoX83QhpN")!
+    public let callLinkPublicParams = Data(
+        base64Encoded: "ANRrUr7xUjg47cGvvbFMekNcyuKh8rda/On+zwlHyIUBDjVHQsE/CKk1APO3s1K84HVA98RYQX+" +
+            "L6X63KDbR2EeaLpiT42iey+02InqmAu/g19QfnKZBKItBoC4lftVBDzzcSNM65pskeW+yezeomV" +
+            "ZwxCYKB4PpVHMQ/6MyZmIrZCTUryFUJqLXlOPUKupcxw6Y4hSRZmYVMFkngkNxSUQw8jtw4SmJh" +
+            "PvbU1Y1MfTjSFP/mJmQO03td/O9DhtnG3Dn4qiEQGPtAPAoKnpCkiiwmEuNCKaCg+NMdSyaHHpO"
+    )!
 
-    public let backupServerPublicParams = Data(base64Encoded: "AJwNSU55fsFCbgaxGRD11wO1juAs8Yr5GF8FPlGzzvdJJIKH5/4CC7ZJSOe3yL2vturVaRU2Cx0n751Vt8wkj1bozK3CBV1UokxV09GWf+hdVImLGjXGYLLhnI1J2TWEe7iWHyb553EEnRb5oxr9n3lUbNAJuRmFM7hrr0Al0F0wrDD4S8lo2mGaXe0MJCOM166F8oYRQqpFeEHfiLnxA1O8ZLh7vMdv4g9jI5phpRBTsJ5IjiJrWeP0zdIGHEssUeprDZ9OUJ14m0v61eYJMKsf59Bn+mAT2a7YfB+Don9O")!
+    public let backupServerPublicParams = Data(
+        base64Encoded: "AOC5XCLOfaKrDovcPm0BAUeppLk8oIOzruJcJId4MkBHhE7hxJD9VXRsI9xEtn1IajEeZ9pUF/Ku" +
+            "oxW1/oRhsmPsxkZJFBcIsX6cRn/Qn5ilr2uFgG15jGEr4jGj51ihB27p6GlXnBrcs3DruDy3sQc6" +
+            "/zDtaXWEaggHLeJuAYkXGu6/oVHn+OUDfKXd4iORACSK+5TCQ+Og6fuLjflyFEDeYnMEsiV8aIQQ" +
+            "lBa+DeCRTgtCyL6Xyr0IwTRSLke5XkzLGyRbM+Nuq5dDG24vYOKcYkPwn2tN8a+KsoMecqQF"
+    )!
 }
 
 // MARK: - Staging
@@ -229,7 +239,7 @@ public class TSConstantsStaging: TSConstantsProtocol {
     public let sfuURL = "https://calling.stage.letknow.info:8445"
     public let svr2URL = "wss://svr2.stage.letknow.info:8446"
     public let registrationCaptchaURL = "https://chat.stage.letknow.info/v1/captcha/registration"
-    public let challengeCaptchaURL = "https://signalcaptchas.org/staging/challenge/generate.html"
+    public let challengeCaptchaURL = "https://chat.stage.letknow.info/v1/captcha/challenge"
     // There's no separate test SFU for staging.
     public let sfuTestURL = "https://calling.stage.letknow.info:8445"
     public let kUDTrustRoots = ["BauR5nkOg3c57jiVRudkJiH0Jbw7vm5hJ8R9RY6mWOha"]
@@ -262,9 +272,19 @@ public class TSConstantsStaging: TSConstantsProtocol {
     /// to perform a migration, check out `ZkParamsMigrator`.
     public let serverPublicParams = Data(base64Encoded: "ALh1pN5sy9xpGBo5A09b3/PuPw3jWs8gkBOzDUsqHwtUbpbOK+xrUgqinsPbrI9YZO2NuCOAtxdbhpgKXJqny1p4TcIylJVMvMUcPNG7JhEZNMbja/lnjfXFNzXngdioAha/bnTSO4H3fM4DPMqzJxzk1MS4bH0K1DfYneWbolFyWl064ok6/X1R073/qSlQYms33sEhYlyyXYYWiLtbLGFUX0XH+X89l0051l8+gr0z6NHJZugKOCxbRNMTSm4oBaiO3kLlxvxACgfTfuZQRhpw1nZ387PJbCQIEORl8LR5tMTL0B9lwDgxmh/RS2d4ht0zmh2w2ydPLxC2GNyLd1oouHqY+s3eZ0kp1/Tn2Zz8vO/wMaQ46xMzn16HR5hgJvS4Ase/6xf84yMnEMSGMZom2KwQNLeo0WxvOn8tE74zVjCu2MjNwsZ8iMwQBHMBkhOiZtNDqQz9KvkxseP68gNCPjcj4IuWRbBvMpgFK+wtd3pcIHawd1d4CyHpboppNKpBBi66twO4gpiLNpnY4uQ9K8g9XS/KOV+krjOlSkMStE78my1bhhkKcvtM8IvwELmYHYKOFADSZKEak7KrPFIChBRR87sGv8ytf2lLLDpTFeHiemnN/pyc+e/OFEQjHuw1OVoAqhHLsc7a8OYr85uY4e7dLiweBxjwDf22PgB15PRvIZPkNooHVvjP9xJKQVcHJAhzW32Qp/a6n5t3WzKAJ0cNHuOq2vxL6hoSE4AL3xO7ZkIDmoKmxm0rb6hZa157btmVkLEAOT8rwGuVBfKu2zuWmyxw6C3gXtv/v6R5AEO7OL2aMNLyJ8ya1uVfJJASTojKIj+Z+NFCzW4+yivuKYI8HfiPg89EjT+VeqAYlQb3yQVtpTxdXCCsUHKmDw==")!
 
-    public let callLinkPublicParams = Data(base64Encoded: "AHILOIrFPXX9laLbalbA9+L1CXpSbM/bTJXZGZiuyK1JaI6dK5FHHWL6tWxmHKYAZTSYmElmJ5z2A5YcirjO/yfoemE03FItyaf8W1fE4p14hzb5qnrmfXUSiAIVrhaXVwIwSzH6RL/+EO8jFIjJ/YfExfJ8aBl48CKHgu1+A6kWynhttonvWWx6h7924mIzW0Czj2ROuh4LwQyZypex4GuOPW8sgIT21KNZaafgg+KbV7XM1x1tF3XA17B4uGUaDbDw2O+nR1+U5p6qHPzmJ7ggFjSN6Utu+35dS1sS0P9N")!
+    public let callLinkPublicParams = Data(
+        base64Encoded: "ANRrUr7xUjg47cGvvbFMekNcyuKh8rda/On+zwlHyIUBDjVHQsE/CKk1APO3s1K84HVA98RYQX+" +
+            "L6X63KDbR2EeaLpiT42iey+02InqmAu/g19QfnKZBKItBoC4lftVBDzzcSNM65pskeW+yezeomV" +
+            "ZwxCYKB4PpVHMQ/6MyZmIrZCTUryFUJqLXlOPUKupcxw6Y4hSRZmYVMFkngkNxSUQw8jtw4SmJh" +
+            "PvbU1Y1MfTjSFP/mJmQO03td/O9DhtnG3Dn4qiEQGPtAPAoKnpCkiiwmEuNCKaCg+NMdSyaHHpO"
+    )!
 
-    public let backupServerPublicParams = Data(base64Encoded: "AHYrGb9IfugAAJiPKp+mdXUx+OL9zBolPYHYQz6GI1gWjpEu5me3zVNSvmYY4zWboZHif+HG1sDHSuvwFd0QszSwuSF4X4kRP3fJREdTZ5MCR0n55zUppTwfHRW2S4sdQ0JGz7YDQIJCufYSKh0pGNEHL6hv79Agrdnr4momr3oXdnkpVBIp3HWAQ6IbXQVSG18X36GaicI1vdT0UFmTwU2KTneluC2eyL9c5ff8PcmiS+YcLzh0OKYQXB5ZfQ06d6DiINvDQLy75zcfUOniLAj0lGJiHxGczin/RXisKSR8")!
+    public let backupServerPublicParams = Data(
+        base64Encoded: "AOC5XCLOfaKrDovcPm0BAUeppLk8oIOzruJcJId4MkBHhE7hxJD9VXRsI9xEtn1IajEeZ9pUF/Ku" +
+            "oxW1/oRhsmPsxkZJFBcIsX6cRn/Qn5ilr2uFgG15jGEr4jGj51ihB27p6GlXnBrcs3DruDy3sQc6" +
+            "/zDtaXWEaggHLeJuAYkXGu6/oVHn+OUDfKXd4iORACSK+5TCQ+Og6fuLjflyFEDeYnMEsiV8aIQQ" +
+            "lBa+DeCRTgtCyL6Xyr0IwTRSLke5XkzLGyRbM+Nuq5dDG24vYOKcYkPwn2tN8a+KsoMecqQF"
+    )!
 
 }
 

@@ -28,6 +28,7 @@ extension ConversationViewController {
     }
 
     private func markGiftAsOpened(_ interaction: TSInteraction) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         guard let outgoingMessage = interaction as? TSOutgoingMessage else {
             return
         }
@@ -44,6 +45,7 @@ extension ConversationViewController {
     }
 
     public func didTapGiftBadge(_ itemViewModel: CVItemViewModelImpl, profileBadge: ProfileBadge, isExpired: Bool, isRedeemed: Bool) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         AssertIsOnMainThread()
 
         let viewControllerToPresent: UIViewController
@@ -145,6 +147,7 @@ extension ConversationViewController: BadgeIssueSheetDelegate {
         case .dismiss:
             break
         case .openDonationView:
+            guard !TSConstants.isUsingLetKnowService else { return }
             let appSettings = AppSettingsViewController.inModalNavigationController(appReadiness: appReadiness)
             let donateViewController = DonateViewController(preferredDonateMode: .oneTime) { [weak self] finishResult in
                 switch finishResult {

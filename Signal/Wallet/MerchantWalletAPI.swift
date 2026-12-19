@@ -237,7 +237,7 @@ struct MerchantWalletAPI {
     }
 
     func exportActivity(_ session: Session, fields: [String: Any], csv: Bool) async throws -> ActivityExport {
-        let url = URL(string: "https://monolith.letknow.com/mobile/activities/export-" + (csv ? "csv" : "xls"))!
+        let url = try walletURL(csv ? "activities/export-csv" : "activities/export-xls")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("Bearer " + session.accessToken, forHTTPHeaderField: "Authorization")
@@ -252,12 +252,53 @@ struct MerchantWalletAPI {
         return try ActivityExport(download: file, csv: csv)
     }
 
+    private static let proxyRoutes: [String: String] = [
+        "login": "login",
+        "2fa/verify": "login/verify",
+        "refresh": "session/refresh",
+        "logout": "logout",
+        "v2/merchant/get-balances": "balances",
+        "currencies/list": "currencies",
+        "configs/list": "config",
+        "merchant/get-current-user": "account",
+        "merchant/internal-transfer/check-recipient": "transfers/recipient",
+        "merchant/internal-transfer/estimate": "transfers/estimate",
+        "merchant/internal-transfer/execute": "transfers",
+        "activities/list": "activity",
+        "activities/detail": "activity/detail",
+        "activities/pending-approval": "activity/pending",
+        "activities/pending-approval/count": "activity/pending/count",
+        "activities/export-csv": "activity/export/csv",
+        "activities/export-xls": "activity/export/xls",
+        "global-configuration/get-public-config-items": "exchange/config",
+        "merchant/exchange/calculate": "exchange/quote",
+        "merchant/exchange/execute": "exchange",
+        "merchant/get-crypto-deposit-address": "deposits/address",
+        "merchant/get-user-banks": "deposits/banks",
+        "merchant/get-estimate-deposit-fee": "deposits/fee",
+        "merchant/create-deposit-intention": "deposits",
+        "merchant/crypto-withdraw/estimate": "withdrawals/estimate",
+        "merchant/crypto-withdraw/validate": "withdrawals/validate",
+        "merchant/crypto-withdraw/send-otp": "withdrawals/otp",
+        "merchant/crypto-withdraw": "withdrawals",
+        "merchant/get-stores": "shops",
+        "merchant/get-store": "shops/detail",
+        "merchant/create-store": "shops",
+        "merchant/update-store": "shops/update",
+        "merchant/payment-page/business/get-orders": "invoice-orders",
+    ]
+
+    private func walletURL(_ path: String) throws -> URL {
+        guard let route = Self.proxyRoutes[path] else { throw Failure.invalidResponse }
+        return try directoryURL("/v1/wallet/" + route)
+    }
+
     func request(
         _ path: String, fields: [String: Any]? = nil, bearer: String? = nil, expected: Int = 200,
         query: [URLQueryItem] = [], singleUseBody: Bool = false
     ) async throws -> Data {
-        let base = URL(string: "https://monolith.letknow.com/mobile")!
-        var components = URLComponents(url: base.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
+        let url = try walletURL(path)
+        var components = URLComponents(url: url, resolvingAgainstBaseURL: false)!
         if !query.isEmpty {
             components.queryItems = query
             components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")

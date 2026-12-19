@@ -75,6 +75,22 @@ final class CallQualitySurveyNavigationController: UINavigationController {
     }
 
     func doneSelectingIssues(rating: CallQualitySurvey.Rating) {
+        if TSConstants.isUsingLetKnowService {
+            let actionSheet = ActionSheetController(title: OWSLocalizedString(
+                "LETKNOW_CALL_QUALITY_SURVEY_CONFIRM_TITLE",
+                comment: "Confirmation before submitting call quality feedback without debug logs",
+            ), message: nil)
+            actionSheet.addAction(.init(title: OWSLocalizedString(
+                "LETKNOW_CALL_QUALITY_SURVEY_SUBMIT",
+                comment: "Button to submit call quality feedback",
+            )) { [weak self] _ in
+                self?.submit(rating: rating, shouldSubmitDebugLogs: false)
+            })
+            actionSheet.addAction(.init(title: CommonStrings.cancelButton, style: .cancel) { _ in })
+            presentActionSheet(actionSheet)
+            return
+        }
+
         let vc = SurveyDebugLogViewController(rating: rating)
         vc.navigationItem.rightBarButtonItem = .cancelButton(dismissingFrom: self)
         vc.navigationItem.leftBarButtonItem = makeBackButton()

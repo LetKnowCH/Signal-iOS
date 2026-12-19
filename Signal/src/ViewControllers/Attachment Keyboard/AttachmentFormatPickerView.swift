@@ -36,7 +36,13 @@ class AttachmentFormatPickerView: UIView {
     }()
 
     private lazy var contentView: UIStackView = {
-        let subviews = AttachmentType.cases(isGroup: isGroup, wallet: canOpenWalletTransfer).map { attachmentType in
+        let attachmentTypes = AttachmentType.cases(isGroup: isGroup, wallet: canOpenWalletTransfer).filter {
+            if TSConstants.isUsingLetKnowService, case .payment = $0 {
+                return false
+            }
+            return true
+        }
+        let subviews = attachmentTypes.map { attachmentType in
             let subview = AttachmentTypeView(attachmentType: attachmentType)
             subview.isVerticallyCompactAppearance = traitCollection.verticalSizeClass == .compact
             subview.button.addAction(

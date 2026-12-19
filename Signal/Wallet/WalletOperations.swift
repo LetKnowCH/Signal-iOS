@@ -200,7 +200,8 @@ extension MerchantWalletAPI {
             let settings: Settings
         }
         async let profile = get(Profile.self, "merchant/get-current-user", session: session)
-        let config = try await JSONDecoder().decode(Config.self, from: request("configs/list"))
+        let config = try await JSONDecoder().decode(
+            Config.self, from: request("configs/list", bearer: session.accessToken))
         guard let raw = config.LEGAL_LINKS.first(where: { $0.key == "TERMS_AND_CONDITIONS" })?.url,
             let url = URL(string: raw), url.scheme == "https", url.host != nil
         else { throw Failure.invalidResponse }

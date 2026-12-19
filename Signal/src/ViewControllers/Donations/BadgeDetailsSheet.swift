@@ -117,7 +117,7 @@ class BadgeDetailsSheet: OWSTableSheetViewController {
             return cell
         }, actionBlock: nil))
 
-        if !owner.isLocal {
+        if !TSConstants.isUsingLetKnowService, !owner.isLocal {
             let buttonSection = OWSTableSection(items: [.init(customCellBlock: { [weak self] in
                 let cell = OWSTableItem.newCell()
                 cell.selectionStyle = .none
@@ -147,6 +147,7 @@ class BadgeDetailsSheet: OWSTableSheetViewController {
     }
 
     private func didTapDonate() {
+        guard !TSConstants.isUsingLetKnowService else { return }
         dismiss(animated: true) {
             if
                 DonationUtilities.canDonateInAnyWay(

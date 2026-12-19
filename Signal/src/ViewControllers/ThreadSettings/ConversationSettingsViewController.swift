@@ -399,6 +399,7 @@ class ConversationSettingsViewController: OWSTableViewController2, BadgeCollecti
     // MARK: - Actions
 
     func presentStoryViewController() {
+        guard !TSConstants.isUsingLetKnowService else { return }
         let vc = StoryPageViewController(context: thread.storyContext, spoilerState: spoilerState)
         present(vc, animated: true)
     }

@@ -1563,13 +1563,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Все контакты Signal · %1$d зритель</string>
+			<string>Все контакты LetKnow · %1$d зритель</string>
 			<key>few</key>
-			<string>Все контакты Signal · %1$d зрителя</string>
+			<string>Все контакты LetKnow · %1$d зрителя</string>
 			<key>many</key>
-			<string>Все контакты Signal · %1$d зрителей</string>
+			<string>Все контакты LetKnow · %1$d зрителей</string>
 			<key>other</key>
-			<string>Все контакты Signal · %1$d зрителя</string>
+			<string>Все контакты LetKnow · %1$d зрителя</string>
 		</dict>
 	</dict>
 	<key>MY_STORY_VIEWERS_ALL_CONNECTIONS_EXCLUDING_%d</key>
@@ -1583,13 +1583,13 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Все контакты Signal · Исключено: %1$d</string>
+			<string>Все контакты LetKnow · Исключено: %1$d</string>
 			<key>few</key>
-			<string>Все контакты Signal · Исключено: %1$d</string>
+			<string>Все контакты LetKnow · Исключено: %1$d</string>
 			<key>many</key>
-			<string>Все контакты Signal · Исключено: %1$d</string>
+			<string>Все контакты LetKnow · Исключено: %1$d</string>
 			<key>other</key>
-			<string>Все контакты Signal · Исключено: %1$d</string>
+			<string>Все контакты LetKnow · Исключено: %1$d</string>
 		</dict>
 	</dict>
 	<key>MY_STORY_VIEWERS_ONLY_%d</key>

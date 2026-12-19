@@ -16,6 +16,31 @@ public enum BackupAuthCredentialFetchError: Error {
     case noExistingBackupId
 }
 
+#if DEBUG
+public enum LetKnowSVRBDiagnosticActionEnum: String {
+    case checkPrerequisites = "-LetKnowSVRBCheckPrerequisitesOnly"
+    case acquireCredential = "-LetKnowSVRBAcquireCredentialOnly"
+    case captureEvidence = "-LetKnowSVRBCaptureEvidenceOnly"
+
+    static var selected: Self? {
+        guard LetKnowSVRBDiagnosticModeEnum.isEnabled else { return nil }
+        let arguments = ProcessInfo.processInfo.arguments
+        let actions: [Self] = [.checkPrerequisites, .acquireCredential, .captureEvidence]
+        let selectedActions = actions.filter { arguments.contains($0.rawValue) }
+        return selectedActions.count == 1 ? selectedActions.first : nil
+    }
+}
+
+public enum LetKnowSVRBAuthDiagnosticResultEnum {
+    case readyForAcquisition
+    case alreadyCached
+    case acquired
+    case prerequisitesNotMet
+    case alreadyAttempted
+    case stateChanged
+}
+#endif
+
 public protocol BackupAuthCredentialManager {
     /// Fetch `BackupServiceAuth` for use during registration.
     ///
@@ -55,7 +80,23 @@ public protocol BackupAuthCredentialManager {
         forceRefresh: Bool,
         logger: PrefixedLogger,
     ) async throws -> LibSignalClient.Auth
+
+    #if DEBUG
+    func acquireLetKnowSVRBAuthForDiagnostic(
+        logger: PrefixedLogger,
+    ) async throws -> LetKnowSVRBAuthDiagnosticResultEnum
+    #endif
 }
+
+#if DEBUG
+public extension BackupAuthCredentialManager {
+    func acquireLetKnowSVRBAuthForDiagnostic(
+        logger: PrefixedLogger,
+    ) async throws -> LetKnowSVRBAuthDiagnosticResultEnum {
+        throw CancellationError()
+    }
+}
+#endif
 
 // MARK: -
 
@@ -69,6 +110,11 @@ class BackupAuthCredentialManagerImpl: BackupAuthCredentialManager {
     private let db: any DB
     private let networkManager: NetworkManager
     private let serialTaskQueue = ConcurrentTaskQueue(concurrentLimit: 1)
+
+    #if DEBUG
+    // Accessed only within serialTaskQueue.
+    private var diagnosticRequestAttempted = false
+    #endif
 
     init(
         authCredentialStore: AuthCredentialStore,
@@ -112,6 +158,12 @@ class BackupAuthCredentialManagerImpl: BackupAuthCredentialManager {
         chatServiceAuth auth: ChatServiceAuth,
         logger: PrefixedLogger,
     ) async throws -> BackupServiceAuth {
+        #if DEBUG
+        if LetKnowSVRBDiagnosticModeEnum.isEnabled {
+            throw CancellationError()
+        }
+        #endif
+
         try await waitForAuthCredentialDependency(.registerBackupId(localAci: localAci, auth: auth), logger: logger)
 
         let (_, backupServiceAuth) = try await fetchNewAuthCredentials(
@@ -152,9 +204,25 @@ class BackupAuthCredentialManagerImpl: BackupAuthCredentialManager {
         logger: PrefixedLogger,
     ) async throws -> BackupServiceAuth {
 
+        #if DEBUG
+        if LetKnowSVRBDiagnosticModeEnum.isEnabled {
+            throw CancellationError()
+        }
+        #endif
+
         try await waitForAuthCredentialDependency(.registerBackupId(localAci: localAci, auth: auth), logger: logger)
-        try await waitForAuthCredentialDependency(.renewBackupEntitlementForTestFlight, logger: logger)
-        try await waitForAuthCredentialDependency(.redeemBackupSubscriptionViaIAP, logger: logger)
+        let shouldRefreshPaidEntitlements = !TSConstants.isUsingLetKnowService || db.read { tx in
+            switch BackupSettingsStore().backupPlan(tx: tx) {
+            case .disabled, .disabling, .free:
+                return backupSubscriptionManager.getIAPSubscriberData(tx: tx) != nil
+            case .paid, .paidExpiringSoon, .paidAsTester:
+                return true
+            }
+        }
+        if shouldRefreshPaidEntitlements {
+            try await waitForAuthCredentialDependency(.renewBackupEntitlementForTestFlight, logger: logger)
+            try await waitForAuthCredentialDependency(.redeemBackupSubscriptionViaIAP, logger: logger)
+        }
 
         if
             let cachedServiceAuth = readCachedServiceAuth(
@@ -208,6 +276,12 @@ class BackupAuthCredentialManagerImpl: BackupAuthCredentialManager {
         forceRefresh: Bool,
         logger: PrefixedLogger,
     ) async throws -> LibSignalClient.Auth {
+        #if DEBUG
+        if LetKnowSVRBDiagnosticModeEnum.isEnabled {
+            throw CancellationError()
+        }
+        #endif
+
         let now = dateProvider()
 
         if
@@ -226,17 +300,7 @@ class BackupAuthCredentialManagerImpl: BackupAuthCredentialManager {
             forceRefreshUnlessCachedPaidCredential: false,
             logger: logger,
         )
-        let response = try await networkManager.asyncRequest(
-            OWSRequestFactory.fetchSVRBAuthCredential(auth: backupServiceAuth, logger: logger),
-        )
-        guard let bodyData = response.responseBodyData else {
-            throw OWSAssertionError("Missing body data", logger: logger)
-        }
-        let receivedSVRBAuthCredential = try JSONDecoder().decode(ReceivedSVRBAuthCredentials.self, from: bodyData)
-        let svrBAuth = LibSignalClient.Auth(
-            username: receivedSVRBAuthCredential.username,
-            password: receivedSVRBAuthCredential.password,
-        )
+        let svrBAuth = try await requestSVRBAuthCredential(backupServiceAuth: backupServiceAuth, logger: logger)
 
         await db.awaitableWrite { tx in
             authCredentialStore.setSVRBAuthCredential(svrBAuth, now: now, tx: tx)
@@ -244,6 +308,110 @@ class BackupAuthCredentialManagerImpl: BackupAuthCredentialManager {
 
         return svrBAuth
     }
+
+    private func requestSVRBAuthCredential(
+        backupServiceAuth: BackupServiceAuth,
+        logger: PrefixedLogger,
+    ) async throws -> LibSignalClient.Auth {
+        let response = try await networkManager.asyncRequest(
+            OWSRequestFactory.fetchSVRBAuthCredential(auth: backupServiceAuth, logger: logger),
+        )
+        guard let bodyData = response.responseBodyData else {
+            throw OWSAssertionError("Missing body data", logger: logger)
+        }
+        let receivedSVRBAuthCredential = try JSONDecoder().decode(ReceivedSVRBAuthCredentials.self, from: bodyData)
+        return LibSignalClient.Auth(
+            username: receivedSVRBAuthCredential.username,
+            password: receivedSVRBAuthCredential.password,
+        )
+    }
+
+    #if DEBUG
+    func acquireLetKnowSVRBAuthForDiagnostic(
+        logger: PrefixedLogger,
+    ) async throws -> LetKnowSVRBAuthDiagnosticResultEnum {
+        try await serialTaskQueue.run {
+            guard let action = LetKnowSVRBDiagnosticActionEnum.selected,
+                  action == .checkPrerequisites || action == .acquireCredential else {
+                throw CancellationError()
+            }
+            try Task.checkCancellation()
+
+            let now = dateProvider()
+            let initialState = db.read { tx in
+                (
+                    inputs: diagnosticInputs(now: now, tx: tx),
+                    hasValidAuth: hasValidSVRBAuthForDiagnostic(now: now, tx: tx),
+                )
+            }
+            guard let inputs = initialState.inputs else { return .prerequisitesNotMet }
+            if initialState.hasValidAuth { return .alreadyCached }
+            if action == .checkPrerequisites { return .readyForAcquisition }
+            guard !diagnosticRequestAttempted else { return .alreadyAttempted }
+
+            // Use the existing key derivation and validated cached credential, never the refresh path.
+            let serviceAuth = makeServiceAuth(key: inputs.key, localAci: inputs.key.aci, credential: inputs.credential)
+            try Task.checkCancellation()
+            diagnosticRequestAttempted = true
+            let svrBAuth = try await requestSVRBAuthCredential(backupServiceAuth: serviceAuth, logger: logger)
+            guard !svrBAuth.username.isEmpty, !svrBAuth.password.isEmpty else {
+                throw OWSAssertionError("Empty diagnostic SVRB credential", logger: logger)
+            }
+            try Task.checkCancellation()
+
+            // Revalidate local identity and prerequisites in the write transaction before storing.
+            let didSave = await db.awaitableWrite { tx -> Bool in
+                let currentTime = dateProvider()
+                guard let current = diagnosticInputs(now: currentTime, tx: tx),
+                      current.key.aci == inputs.key.aci,
+                      current.key.serialize() == inputs.key.serialize(),
+                      current.credential.serialize() == inputs.credential.serialize(),
+                      !hasValidSVRBAuthForDiagnostic(now: currentTime, tx: tx) else {
+                    return false
+                }
+                authCredentialStore.setSVRBAuthCredential(svrBAuth, now: now, tx: tx)
+                return true
+            }
+            return didSave ? .acquired : .stateChanged
+        }
+    }
+
+    private func diagnosticInputs(
+        now: Date,
+        tx: DBReadTransaction,
+    ) -> (key: MessageRootBackupKey, credential: BackupAuthCredential)? {
+        let dependencies = DependenciesBridge.shared
+        let settings = BackupSettingsStore()
+        guard dependencies.tsAccountManager.registrationState(tx: tx).isRegisteredPrimaryDevice,
+              let aci = dependencies.tsAccountManager.localIdentifiers(tx: tx)?.aci,
+              settings.haveSetBackupID(tx: tx),
+              case .free = settings.backupPlan(tx: tx),
+              backupSubscriptionManager.getIAPSubscriberData(tx: tx) == nil,
+              let key = try? dependencies.accountKeyStore.getMessageRootBackupKey(aci: aci, tx: tx) else {
+            return nil
+        }
+        let redemptionTime = now.epochSecondsSinceStartOfToday
+        guard authCredentialStore.backupAuthCredential(
+            for: key.credentialType,
+            redemptionTime: redemptionTime + 4 * .dayInSeconds,
+            tx: tx,
+        ) != nil,
+              let credential = authCredentialStore.backupAuthCredential(
+                for: key.credentialType,
+                redemptionTime: redemptionTime,
+                tx: tx,
+              ),
+              case .free = credential.backupLevel else {
+            return nil
+        }
+        return (key, credential)
+    }
+
+    private func hasValidSVRBAuthForDiagnostic(now: Date, tx: DBReadTransaction) -> Bool {
+        guard let auth = authCredentialStore.svrBAuthCredential(now: now, tx: tx) else { return false }
+        return !auth.username.isEmpty && !auth.password.isEmpty
+    }
+    #endif
 
     // MARK: -
 
@@ -377,14 +545,22 @@ class BackupAuthCredentialManagerImpl: BackupAuthCredentialManager {
         if let cachedServiceAuth = backupServiceAuthCache[cacheKey] {
             return cachedServiceAuth
         } else {
-            let backupServiceAuth = BackupServiceAuth(
-                privateKey: key.deriveEcKey(aci: localAci),
-                authCredential: cachedAuthCredential,
-                type: key.credentialType,
-            )
+            let backupServiceAuth = makeServiceAuth(key: key, localAci: localAci, credential: cachedAuthCredential)
             backupServiceAuthCache[cacheKey] = backupServiceAuth
             return backupServiceAuth
         }
+    }
+
+    private func makeServiceAuth(
+        key: BackupKeyMaterial,
+        localAci: Aci,
+        credential: BackupAuthCredential,
+    ) -> BackupServiceAuth {
+        return BackupServiceAuth(
+            privateKey: key.deriveEcKey(aci: localAci),
+            authCredential: credential,
+            type: key.credentialType,
+        )
     }
 
     private func cacheReceivedAuthCredentials(

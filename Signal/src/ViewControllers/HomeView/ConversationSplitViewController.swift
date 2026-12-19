@@ -256,6 +256,7 @@ class ConversationSplitViewController: UISplitViewController, ConversationSplit 
 
     func showMyStoriesController(animated: Bool) {
         AssertIsOnMainThread()
+        guard !TSConstants.isUsingLetKnowService else { return }
 
         // On iOS 13, there is a bug with UISplitViewController that causes the `isCollapsed` state to
         // get out of sync while the app isn't active and the orientation has changed while backgrounded.

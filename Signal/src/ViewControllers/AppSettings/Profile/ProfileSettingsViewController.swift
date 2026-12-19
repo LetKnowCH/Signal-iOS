@@ -217,7 +217,7 @@ class ProfileSettingsViewController: OWSTableViewController2 {
                 self.presentFormSheet(OWSNavigationController(rootViewController: vc), animated: true)
             },
         ))
-        if !allBadges.isEmpty {
+        if !TSConstants.isUsingLetKnowService, !allBadges.isEmpty {
             mainSection.add(.disclosureItem(
                 icon: .profileBadges,
                 withText: OWSLocalizedString(

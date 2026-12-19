@@ -366,6 +366,7 @@ public enum DonationViewsUtil {
     }
 
     public static func openDonateWebsite() {
+        guard !TSConstants.isUsingLetKnowService else { return }
         UIApplication.shared.open(TSConstants.donateUrl, options: [:], completionHandler: nil)
     }
 

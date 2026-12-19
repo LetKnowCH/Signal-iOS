@@ -196,7 +196,7 @@ class CallQualitySurveyManager {
         var proto = buildProto(rating: rating)
 
         Task {
-            if shouldSubmitDebugLogs {
+            if !TSConstants.isUsingLetKnowService && shouldSubmitDebugLogs {
                 do {
                     let debugLogURL = try await DebugLogs.uploadLogs(dumper: .fromGlobals())
                     proto.debugLogURL = debugLogURL.absoluteString

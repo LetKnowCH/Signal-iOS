@@ -153,7 +153,7 @@ public class PaymentsImpl: NSObject, PaymentsSwift {
     public var canEnablePayments: Bool { SSKEnvironment.shared.paymentsHelperRef.canEnablePayments }
 
     public var shouldShowPaymentsUI: Bool {
-        arePaymentsEnabled || canEnablePayments
+        !TSConstants.isUsingLetKnowService && (arePaymentsEnabled || canEnablePayments)
     }
 
     // MARK: - PaymentsState

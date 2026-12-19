@@ -45,7 +45,7 @@ class HomeTabBarController: UITabBarController {
                     comment: "Title for the calls list view.",
                 )
             case .wallet:
-                return "Wallet"
+                return "Crypto"
             case .stories:
                 return OWSLocalizedString(
                     "STORIES_TITLE",
@@ -163,6 +163,7 @@ class HomeTabBarController: UITabBarController {
             displayedTabs[safe: selectedIndex] ?? .chatList
         }
         set {
+            if TSConstants.isUsingLetKnowService, newValue == .stories { return }
             if newValue != .wallet { updateWalletNavigation(false) }
             selectedViewController = childControllers(for: newValue).navigationController
         }
@@ -192,7 +193,9 @@ class HomeTabBarController: UITabBarController {
         updateTabBars(areStoriesEnabled: areStoriesEnabled)
 
         badgeManager.addObserver(self)
-        storyBadgeCountManager.beginObserving(observer: self)
+        if !TSConstants.isUsingLetKnowService {
+            storyBadgeCountManager.beginObserving(observer: self)
+        }
 
         setTabBarHidden(false, animated: false)
     }
@@ -359,6 +362,7 @@ extension HomeTabBarController: StoryBadgeCountObserver {
     }
 
     func didUpdateStoryBadge(_ badge: String?) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         if #available(iOS 18, *), UIDevice.current.isIPad {
             uiTab(for: .stories).badgeValue = badge
         } else {

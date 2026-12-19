@@ -148,7 +148,19 @@ final class OWSOutgoingResendResponse: TransientOutgoingMessage {
 
     override func envelopeGroupIdWithTransaction(_ transaction: DBReadTransaction) -> Data? { self.originalGroupId }
 
+    func validateStoryReplayPolicy() throws {
+        guard TSConstants.isUsingLetKnowService,
+              let originalMessagePlaintext,
+              let content = try? SSKProtoContent(serializedData: originalMessagePlaintext) else {
+            return
+        }
+        if content.containsDisabledStoryContent {
+            throw StoriesDisabledErrorEnum.disabled
+        }
+    }
+
     override func buildPlaintextData(inThread thread: TSThread, tx: DBWriteTransaction) throws -> Data {
+        try validateStoryReplayPolicy()
         owsAssertDebug(self.recipientAddresses().count == 1)
 
         let contentBuilder: SSKProtoContentBuilder = {

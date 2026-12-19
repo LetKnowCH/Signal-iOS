@@ -1251,9 +1251,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>All Signal Connections · %d Viewer</string>
+			<string>All LetKnow Connections · %d Viewer</string>
 			<key>other</key>
-			<string>All Signal Connections · %d Viewers</string>
+			<string>All LetKnow Connections · %d Viewers</string>
 		</dict>
 	</dict>
 	<key>MY_STORY_VIEWERS_ALL_CONNECTIONS_EXCLUDING_%d</key>
@@ -1267,9 +1267,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>All Signal Connections · %d Excluded</string>
+			<string>All LetKnow Connections · %d Excluded</string>
 			<key>other</key>
-			<string>All Signal Connections · %d Excluded</string>
+			<string>All LetKnow Connections · %d Excluded</string>
 		</dict>
 	</dict>
 	<key>MY_STORY_VIEWERS_ONLY_%d</key>

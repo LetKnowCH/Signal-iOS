@@ -122,6 +122,7 @@ struct CVItemModelBuilder: CVItemBuilding {
 
         var interactionIds = Set<String>()
         for interaction in messageLoader.loadedInteractions {
+            guard !interaction.shouldHideLetKnowPaymentActivationMessage else { continue }
             guard !interactionIds.contains(interaction.uniqueId) else {
                 owsFailDebug("Duplicate interaction(1): \(interaction.uniqueId)")
                 continue

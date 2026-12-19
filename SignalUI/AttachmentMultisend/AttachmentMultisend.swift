@@ -24,6 +24,10 @@ public class AttachmentMultisend {
         approvedAttachments: ApprovedAttachments,
         attachmentLimits: OutgoingAttachmentLimits,
     ) async throws -> [EnqueueResult] {
+        if TSConstants.isUsingLetKnowService,
+           conversations.contains(where: { $0.outgoingMessageType == .storyMessage }) {
+            throw StoriesDisabledErrorEnum.disabled
+        }
         let destinations = try await prepareDestinations(
             forSendingMessageBody: approvedMessageBody,
             toConversations: conversations,
@@ -80,6 +84,11 @@ public class AttachmentMultisend {
     ) async throws -> [EnqueueResult] {
         if conversations.isEmpty {
             return []
+        }
+
+        if TSConstants.isUsingLetKnowService,
+           conversations.contains(where: { $0.outgoingMessageType == .storyMessage }) {
+            throw StoriesDisabledErrorEnum.disabled
         }
 
         // Prepare the text attachment

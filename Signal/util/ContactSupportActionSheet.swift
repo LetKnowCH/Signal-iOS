@@ -43,7 +43,9 @@ enum ContactSupportActionSheet {
     ) {
         Logger.warn("Presenting contact-support action sheet! \(emailFilter)")
 
-        let submitWithLogTitle = OWSLocalizedString("CONTACT_SUPPORT_SUBMIT_WITH_LOG", comment: "Button text")
+        let submitWithLogTitle = TSConstants.isUsingLetKnowService
+            ? OWSLocalizedString("LETKNOW_SUPPORT_COMPOSE_EMAIL", comment: "Button to compose a support email")
+            : OWSLocalizedString("CONTACT_SUPPORT_SUBMIT_WITH_LOG", comment: "Button text")
         let submitWithLogAction = ActionSheetAction(title: submitWithLogTitle, style: .default) { [weak fromViewController] _ in
             guard let fromViewController else { return }
 
@@ -51,7 +53,7 @@ enum ContactSupportActionSheet {
                 userDescription: nil,
                 emojiMood: nil,
                 supportFilter: emailFilter.asString,
-                debugLogPolicy: .requireUpload(logDumper),
+                debugLogPolicy: TSConstants.isUsingLetKnowService ? nil : .requireUpload(logDumper),
                 hasRecentChallenge: logDumper.challengeReceivedRecently(),
             )
 
@@ -96,11 +98,17 @@ enum ContactSupportActionSheet {
             }
         }
 
-        let title = OWSLocalizedString("CONTACT_SUPPORT_PROMPT_TO_INCLUDE_DEBUG_LOG_TITLE", comment: "Alert title")
-        let message = OWSLocalizedString("CONTACT_SUPPORT_PROMPT_TO_INCLUDE_DEBUG_LOG_MESSAGE", comment: "Alert body")
+        let title = TSConstants.isUsingLetKnowService
+            ? CommonStrings.contactSupport
+            : OWSLocalizedString("CONTACT_SUPPORT_PROMPT_TO_INCLUDE_DEBUG_LOG_TITLE", comment: "Alert title")
+        let message = TSConstants.isUsingLetKnowService
+            ? nil
+            : OWSLocalizedString("CONTACT_SUPPORT_PROMPT_TO_INCLUDE_DEBUG_LOG_MESSAGE", comment: "Alert body")
         let actionSheet = ActionSheetController(title: title, message: message)
         actionSheet.addAction(submitWithLogAction)
-        actionSheet.addAction(submitWithoutLogAction)
+        if !TSConstants.isUsingLetKnowService {
+            actionSheet.addAction(submitWithoutLogAction)
+        }
         actionSheet.addAction(ActionSheetAction(
             title: CommonStrings.cancelButton,
             style: .cancel,

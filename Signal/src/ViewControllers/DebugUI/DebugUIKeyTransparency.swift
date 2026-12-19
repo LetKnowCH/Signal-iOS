@@ -14,7 +14,25 @@ final class DebugUIKeyTransparency: DebugUIPage {
     func section(thread: TSThread?) -> OWSTableSection? {
         let keyTransparencyManager = DependenciesBridge.shared.keyTransparencyManager
 
-        let items: [OWSTableItem] = [
+        #if DEBUG
+        let diagnosticItems: [OWSTableItem] = if TSConstants.isUsingLetKnowService,
+            case .staging = TSConstants.libSignalEnv
+        {
+            [OWSTableItem(title: "LetKnow SVRB diagnostic (no backup write)", actionBlock: {
+                guard let frontmostVC = CurrentAppContext().frontmostViewController() else { return }
+                Task { @MainActor in
+                    let result = await LetKnowSVRBDiagnosticService.run()
+                    frontmostVC.presentToast(text: result)
+                }
+            })]
+        } else {
+            []
+        }
+        #else
+        let diagnosticItems: [OWSTableItem] = []
+        #endif
+
+        let items: [OWSTableItem] = diagnosticItems + [
             OWSTableItem(title: "Pretend self-check failed", actionBlock: {
                 keyTransparencyManager.debugUI_setSelfCheckFailed()
             }),

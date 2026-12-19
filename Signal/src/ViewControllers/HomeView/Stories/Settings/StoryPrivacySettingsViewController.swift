@@ -45,6 +45,7 @@ class StoryPrivacySettingsViewController: OWSTableViewController2 {
         let contents = OWSTableContents()
         defer { self.contents = contents }
 
+        guard !TSConstants.isUsingLetKnowService else { return }
         guard StoryManager.areStoriesEnabled else {
             let turnOnSection = OWSTableSection()
             turnOnSection.footerTitle = OWSLocalizedString(

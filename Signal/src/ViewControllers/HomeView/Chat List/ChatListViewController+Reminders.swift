@@ -222,6 +222,10 @@ extension ChatListViewController {
     }
 
     public func updatePaymentReminderView() {
+        if TSConstants.isUsingLetKnowService {
+            paymentsReminderView.isHidden = true
+            return
+        }
         if unreadPaymentNotificationsCount == 1, let firstUnreadPaymentModel = self.firstUnreadPaymentModel {
             self.paymentsReminderView.isHidden = false
 
@@ -330,7 +334,8 @@ extension ChatListViewController {
     public func updateUnreadPaymentNotificationsCountWithSneakyTransaction() {
         AssertIsOnMainThread()
 
-        guard SSKEnvironment.shared.paymentsHelperRef.arePaymentsEnabled else {
+        guard !TSConstants.isUsingLetKnowService,
+              SSKEnvironment.shared.paymentsHelperRef.arePaymentsEnabled else {
             var needsUpdate = false
 
             if unreadPaymentNotificationsCount > 0 {

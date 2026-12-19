@@ -175,14 +175,16 @@ public class AppEnvironment: NSObject {
             operation: { try await inactiveLinkedDeviceFinder.refreshLinkedDeviceStateIfNecessary() },
         )
 
-        let subscriptionConfigManager = DependenciesBridge.shared.subscriptionConfigManager
-        cron.schedulePeriodically(
-            uniqueKey: .fetchSubscriptionConfig,
-            approximateInterval: .day,
-            mustBeRegistered: false,
-            mustBeConnected: true,
-            operation: { try await subscriptionConfigManager.refresh() },
-        )
+        if !TSConstants.isUsingLetKnowService {
+            let subscriptionConfigManager = DependenciesBridge.shared.subscriptionConfigManager
+            cron.schedulePeriodically(
+                uniqueKey: .fetchSubscriptionConfig,
+                approximateInterval: .day,
+                mustBeRegistered: false,
+                mustBeConnected: true,
+                operation: { try await subscriptionConfigManager.refresh() },
+            )
+        }
 
         appReadiness.runNowOrWhenAppWillBecomeReady {
             self.badgeManager.startObservingChanges(in: DependenciesBridge.shared.databaseChangeObserver)
@@ -301,24 +303,35 @@ public class AppEnvironment: NSObject {
                 await self.avatarHistoryManager.cleanupOrphanedImages()
             }
 
-            Task {
-                do {
-                    try await backupSubscriptionManager.redeemSubscriptionIfNecessary()
-                } catch {
-                    owsFailDebug("Failed to redeem Backup subscription in launch job: \(error)")
+            let shouldProcessBackupSubscriptions = !TSConstants.isUsingLetKnowService || db.read { tx in
+                switch BackupSettingsStore().backupPlan(tx: tx) {
+                case .disabled, .disabling, .free:
+                    return backupSubscriptionManager.getIAPSubscriberData(tx: tx) != nil
+                case .paid, .paidExpiringSoon, .paidAsTester:
+                    return true
                 }
             }
+            if shouldProcessBackupSubscriptions {
+                Task {
+                    do {
+                        try await backupSubscriptionManager.redeemSubscriptionIfNecessary()
+                    } catch {
+                        owsFailDebug("Failed to redeem Backup subscription in launch job: \(error)")
+                    }
+                }
 
-            Task {
-                do {
-                    try await backupTestFlightEntitlementManager.renewEntitlementIfNecessary()
-                } catch {
-                    owsFailDebug("Failed to renew Backup entitlement for TestFlight in launch job: \(error)")
+                Task {
+                    do {
+                        try await backupTestFlightEntitlementManager.renewEntitlementIfNecessary()
+                    } catch {
+                        owsFailDebug("Failed to renew Backup entitlement for TestFlight in launch job: \(error)")
+                    }
                 }
             }
 
             Task {
                 await DonationSubscriptionManager.performMigrationToStorageServiceIfNecessary()
+                guard !TSConstants.isUsingLetKnowService else { return }
                 do {
                     try await DonationSubscriptionManager.redeemSubscriptionIfNecessary()
                 } catch {

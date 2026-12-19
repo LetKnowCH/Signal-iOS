@@ -131,6 +131,7 @@ public enum DonationSubscriptionManager {
     ///
     /// - Returns: The new subscriber ID.
     public static func prepareNewSubscription(currencyCode: Currency.Code) async throws -> Data {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         Logger.info("[Donations] Setting up new subscription")
         let subscriberID = try await setupNewSubscriberID()
         Logger.info("[Donations] Caching params after setting up new subscription")
@@ -156,6 +157,7 @@ public enum DonationSubscriptionManager {
         subscription: DonationSubscriptionLevel,
         currencyCode: Currency.Code,
     ) async throws -> Subscription {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         Logger.info("[Donations] Setting default payment method on service")
 
         switch paymentType {
@@ -194,6 +196,7 @@ public enum DonationSubscriptionManager {
         to subscription: DonationSubscriptionLevel,
         currencyCode: Currency.Code,
     ) async throws -> Subscription {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         Logger.info("[Donations] Updating subscription level")
 
         return try await setSubscription(
@@ -205,6 +208,7 @@ public enum DonationSubscriptionManager {
 
     /// Cancel a subscription for the given subscriber ID.
     public static func cancelSubscription(for subscriberID: Data) async throws {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         let databaseStorage = SSKEnvironment.shared.databaseStorageRef
         let donationReceiptCredentialResultStore = DependenciesBridge.shared.donationReceiptCredentialResultStore
         let networkManager = SSKEnvironment.shared.networkManagerRef
@@ -343,6 +347,7 @@ public enum DonationSubscriptionManager {
         paymentMethod: DonationPaymentMethod?,
         isNewSubscription: Bool,
     ) async throws {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         let db = DependenciesBridge.shared.db
 
         let (
@@ -375,6 +380,7 @@ public enum DonationSubscriptionManager {
         paymentProcessor: DonationPaymentProcessor,
         paymentMethod: DonationPaymentMethod,
     ) async throws {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         let db = DependenciesBridge.shared.db
 
         let (
@@ -402,6 +408,7 @@ public enum DonationSubscriptionManager {
     public static func redeemReceiptCredentialPresentation(
         receiptCredentialPresentation: ReceiptCredentialPresentation,
     ) async throws {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         let expiresAtForLogging: String = {
             guard let result = try? receiptCredentialPresentation.getReceiptExpirationTime() else { return "UNKNOWN" }
             return String(result)
@@ -425,6 +432,7 @@ public enum DonationSubscriptionManager {
     // MARK: Heartbeat
 
     public static func redeemSubscriptionIfNecessary() async throws {
+        guard !TSConstants.isUsingLetKnowService else { return }
         struct CheckerStore: SubscriptionRedemptionNecessityCheckerStore {
             let donationSubscriptionManager: DonationSubscriptionManager.Type
 

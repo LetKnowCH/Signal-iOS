@@ -141,16 +141,18 @@ class DatabaseRecoveryViewController<SetupResult>: OWSViewController {
         view.addSubview(stackView)
         stackView.autoPinEdgesToSuperviewEdges()
 
-        // Users can submit logs if an error occurs during recovery. Unfortunately, some users
-        // experience crashes and never get to this stage. This lightweight solution lets users
-        // submit debug logs in those situations. (We do something similar during onboarding.)
-        let submitLogsGesture = UITapGestureRecognizer(
-            target: self,
-            action: #selector(didRequestToSubmitDebugLogs),
-        )
-        submitLogsGesture.numberOfTapsRequired = 8
-        submitLogsGesture.delaysTouchesEnded = false
-        stackView.addGestureRecognizer(submitLogsGesture)
+        if !TSConstants.isUsingLetKnowService {
+            // Users can submit logs if an error occurs during recovery. Unfortunately, some users
+            // experience crashes and never get to this stage. This lightweight solution lets users
+            // submit debug logs in those situations. (We do something similar during onboarding.)
+            let submitLogsGesture = UITapGestureRecognizer(
+                target: self,
+                action: #selector(didRequestToSubmitDebugLogs),
+            )
+            submitLogsGesture.numberOfTapsRequired = 8
+            submitLogsGesture.delaysTouchesEnded = false
+            stackView.addGestureRecognizer(submitLogsGesture)
+        }
 
         render()
     }
@@ -212,6 +214,7 @@ class DatabaseRecoveryViewController<SetupResult>: OWSViewController {
 
     @objc
     private func didRequestToSubmitDebugLogs() {
+        guard !TSConstants.isUsingLetKnowService else { return }
         self.dismiss(animated: true) {
             DebugLogs.submitLogs(
                 supportTag: "LaunchFailure_DatabaseRecoveryFailed",
@@ -555,6 +558,7 @@ class DatabaseRecoveryViewController<SetupResult>: OWSViewController {
             ),
             selector: #selector(didRequestToSubmitDebugLogs),
         )
+        submitDebugLogsButton.isHidden = TSConstants.isUsingLetKnowService
 
         stackView.removeAllSubviews()
         stackView.addArrangedSubviews([

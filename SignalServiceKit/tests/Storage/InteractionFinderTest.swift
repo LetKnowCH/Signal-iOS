@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import LibSignalClient
 import XCTest
 @testable import SignalServiceKit
 
@@ -59,6 +60,45 @@ class InteractionFinderTest: SSKBaseTest {
         self.read { transaction in
             XCTAssertEqual(4, try! finder1.fetchUniqueIdsForConversationView(rowIdFilter: .newest, limit: 100, tx: transaction).count)
             XCTAssertEqual(2, try! finder2.fetchUniqueIdsForConversationView(rowIdFilter: .newest, limit: 100, tx: transaction).count)
+        }
+    }
+
+    func testLetKnowPaymentActivationVisibility() {
+        let thread = TSContactThread(contactAddress: SignalServiceAddress(phoneNumber: "+13213334446"))
+        let message = TSOutgoingMessage(in: thread, messageBody: "ordinary message")
+        guard let senderAci = Aci.parseFrom(aciString: "00000000-0000-4000-8000-000000000001") else {
+            XCTFail("Invalid test ACI")
+            return
+        }
+        let request = TSInfoMessage.paymentsActivationRequestMessage(thread: thread, senderAci: senderAci)
+        let activated = TSInfoMessage.paymentsActivatedMessage(thread: thread, senderAci: senderAci)
+        let finder = InteractionFinder(threadUniqueId: thread.uniqueId)
+        let hideActivation = TSConstants.isUsingLetKnowService
+
+        write { transaction in
+            thread.anyInsert(transaction: transaction)
+            message.anyInsert(transaction: transaction)
+            request.anyInsert(transaction: transaction)
+            activated.anyInsert(transaction: transaction)
+        }
+
+        read { transaction in
+            let ids = try! finder.fetchUniqueIdsForConversationView(rowIdFilter: .newest, limit: 10, tx: transaction)
+            let expected = hideActivation
+                ? [message.uniqueId]
+                : [message.uniqueId, request.uniqueId, activated.uniqueId]
+            XCTAssertEqual(ids, expected)
+            let newest = try! finder.fetchUniqueIdsForConversationView(rowIdFilter: .newest, limit: 1, tx: transaction)
+            XCTAssertEqual(newest, [hideActivation ? message.uniqueId : activated.uniqueId])
+            let preview = finder.mostRecentInteractionForInbox(forChatListSorting: false, transaction: transaction)
+            XCTAssertEqual(preview?.uniqueId, hideActivation ? message.uniqueId : activated.uniqueId)
+            let sorting = finder.mostRecentInteractionForInbox(forChatListSorting: true, transaction: transaction)
+            XCTAssertEqual(sorting?.uniqueId, activated.uniqueId)
+            let all = try! finder.fetchAllInteractions(rowIdFilter: .newest, limit: 10, tx: transaction)
+            XCTAssertEqual(Set(all.map(\.uniqueId)), Set([message.uniqueId, request.uniqueId, activated.uniqueId]))
+            XCTAssertEqual(request.shouldHideLetKnowPaymentActivationMessage, hideActivation)
+            XCTAssertEqual(activated.shouldHideLetKnowPaymentActivationMessage, hideActivation)
+            XCTAssertFalse(message.shouldHideLetKnowPaymentActivationMessage)
         }
     }
 

@@ -156,12 +156,6 @@ struct MerchantWalletView: View {
                         } else if page == .activity {
                             WalletHistory(model: model, hidden: hidden)
                         } else {
-                            if page == .account && chatName == nil {
-                                WalletCard {
-                                    MerchantWalletLinkStatusView(model: model)
-                                }
-                            }
-
                             walletDetails
                         }
                         if let message = model.message { Text(message).font(.footnote) }
@@ -646,7 +640,9 @@ struct MerchantWalletView: View {
                                 Text("Linking…")
                             }
                         } else {
-                            Label(linked ? "Linked" : "Not linked", systemImage: linked ? "checkmark.circle.fill" : "link")
+                            Label(
+                                linked ? "Previously verified on this device" : "Not verified on this device",
+                                systemImage: linked ? "checkmark.circle.fill" : "link")
                         }
                     }
                 }
@@ -654,14 +650,18 @@ struct MerchantWalletView: View {
                 Text(
                     model.linking
                         ? "Checking your wallet with LetKnow."
-                        : linked ? "Your contacts can send money to this wallet from a chat." : model.linkStatus
+                        : linked
+                            ? "Your wallet was linked to this LetKnow account in a previous verification."
+                            : model.linkStatus
                 )
                 .foregroundStyle(.secondary)
                 if !linked && !model.linking {
-                    Text("The staging service uses your access token once to verify your wallet with LetKnow.").font(
-                        .footnote)
                     Button("Link my wallet") { Task { await model.load(linkWallet: true) } }
-                        .buttonStyle(.borderedProminent).disabled(model.busy)
+                        .buttonStyle(.borderedProminent)
+                        .tint(WalletStyle.purple)
+                        .disabled(
+                            model.busy || model.restoring || model.offline
+                                || model.sessionExpired || model.uncertain)
                 }
             }
             WalletCard {

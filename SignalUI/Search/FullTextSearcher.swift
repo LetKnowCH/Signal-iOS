@@ -328,7 +328,7 @@ public class FullTextSearcher: NSObject {
                 let searchResult = GroupSearchResult(threadViewModel: threadViewModel, sortKey: sortKey)
                 groupResults.append(searchResult)
 
-                if includeStories, groupThread.isStorySendEnabled(transaction: tx) {
+                if !TSConstants.isUsingLetKnowService, includeStories, groupThread.isStorySendEnabled(transaction: tx) {
                     let searchResult = StorySearchResult(thread: groupThread, sortKey: sortKey)
                     storyResults.append(searchResult)
                 }
@@ -336,7 +336,7 @@ public class FullTextSearcher: NSObject {
             addStoryThread: { storyThread in
                 // Don't show disabled private story threads; these are queued up
                 // to be deleted.
-                if includeStories, storyThread.storyViewMode != .disabled {
+                if !TSConstants.isUsingLetKnowService, includeStories, storyThread.storyViewMode != .disabled {
                     let sortKey = ConversationSortKey(
                         isContactThread: false,
                         creationDate: storyThread.creationDate,

@@ -117,8 +117,6 @@ final class ContactSupportViewController: OWSTableViewController2 {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        navigationItem.rightBarButtonItem?.tintColor = .Signal.accent
-
         shouldAvoidKeyboard = true
 
         tableView.keyboardDismissMode = .interactive
@@ -145,7 +143,7 @@ final class ContactSupportViewController: OWSTableViewController2 {
             "SUPPORT_DESCRIPTION_PLACEHOLDER",
             comment: "Placeholder string for support description",
         )
-        debugSwitch.isOn = true
+        debugSwitch.isOn = !TSConstants.isUsingLetKnowService
     }
 
     private func setupNavigationBar() {
@@ -159,6 +157,10 @@ final class ContactSupportViewController: OWSTableViewController2 {
                 self?.didTapNext()
             },
         )
+        if #available(iOS 26, *) {
+            navigationItem.rightBarButtonItem?.style = .prominent
+        }
+        navigationItem.rightBarButtonItem?.tintColor = .Signal.accent
         navigationItem.rightBarButtonItem?.isEnabled = false
     }
 
@@ -199,7 +201,8 @@ final class ContactSupportViewController: OWSTableViewController2 {
             )
             label.textColor = .Signal.secondaryLabel
 
-            let stackView = UIStackView(arrangedSubviews: [label, spinner])
+            let views: [UIView] = TSConstants.isUsingLetKnowService ? [spinner] : [label, spinner]
+            let stackView = UIStackView(arrangedSubviews: views)
             stackView.spacing = 4
             navigationItem.rightBarButtonItem?.customView = stackView
         }
@@ -220,7 +223,7 @@ final class ContactSupportViewController: OWSTableViewController2 {
             userDescription: descriptionField.text,
             emojiMood: emojiPicker.selectedMood,
             supportFilter: selectedFilter.map { "iOS \($0.emailFilterString)" },
-            debugLogPolicy: debugSwitch.isOn ? .attemptUpload(logDumper) : nil,
+            debugLogPolicy: !TSConstants.isUsingLetKnowService && debugSwitch.isOn ? .attemptUpload(logDumper) : nil,
             hasRecentChallenge: logDumper.challengeReceivedRecently(),
         )
 
@@ -285,6 +288,13 @@ extension ContactSupportViewController {
             comment: "Label in support request informing user about Signal FAQ",
         )
 
+        let debugLogItems: [OWSTableItem] = TSConstants.isUsingLetKnowService ? [] : [
+            OWSTableItem(customCellBlock: { [weak self] in
+                guard let self else { return UITableViewCell() }
+                return self.createDebugLogCell()
+            }),
+        ]
+
         return OWSTableContents(title: titleText, sections: [
 
             OWSTableSection(title: contactHeaderText, items: [
@@ -313,11 +323,7 @@ extension ContactSupportViewController {
                 // Description field
                 self.textViewItem(self.descriptionField, minimumHeight: 125),
 
-                // Debug log switch
-                OWSTableItem(customCellBlock: { [weak self] in
-                    guard let self else { return UITableViewCell() }
-                    return self.createDebugLogCell()
-                }),
+            ] + debugLogItems + [
 
                 // FAQ prompt
                 OWSTableItem(

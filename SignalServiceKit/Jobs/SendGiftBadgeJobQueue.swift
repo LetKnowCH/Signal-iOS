@@ -23,10 +23,13 @@ public class SendGiftBadgeJobQueue {
             jobFinder: JobRecordFinderImpl(db: db),
             jobRunnerFactory: self.jobRunnerFactory,
         )
-        self.jobQueueRunner.listenForReachabilityChanges(reachabilityManager: reachabilityManager)
+        if !TSConstants.isUsingLetKnowService {
+            self.jobQueueRunner.listenForReachabilityChanges(reachabilityManager: reachabilityManager)
+        }
     }
 
     func start(appContext: AppContext) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         guard appContext.isMainApp else {
             return
         }
@@ -80,6 +83,11 @@ public class SendGiftBadgeJobQueue {
     ) -> (chargePromise: Promise<Void>, completionPromise: Promise<Void>) {
         let (chargePromise, chargeFuture) = Promise<Void>.pending()
         let (completionPromise, completionFuture) = Promise<Void>.pending()
+        if TSConstants.isUsingLetKnowService {
+            chargeFuture.reject(DonationsDisabledErrorEnum.disabled)
+            completionFuture.reject(DonationsDisabledErrorEnum.disabled)
+            return (chargePromise, completionPromise)
+        }
         Logger.info("[Gifting] Adding a \"send gift badge\" job")
         jobRecord.anyInsert(transaction: tx)
         tx.addSyncCompletion {

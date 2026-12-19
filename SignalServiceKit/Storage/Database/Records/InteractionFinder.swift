@@ -596,7 +596,8 @@ public class InteractionFinder: NSObject {
                 return firstInteraction
             }
         } else {
-            if firstInteraction.shouldAppearInInbox(transaction: transaction) {
+            if !firstInteraction.shouldHideLetKnowPaymentActivationMessage,
+               firstInteraction.shouldAppearInInbox(transaction: transaction) {
                 return firstInteraction
             }
         }
@@ -613,7 +614,8 @@ public class InteractionFinder: NSObject {
                         return interaction
                     }
                 } else {
-                    if interaction.shouldAppearInInbox(transaction: transaction) {
+                    if !interaction.shouldHideLetKnowPaymentActivationMessage,
+                       interaction.shouldAppearInInbox(transaction: transaction) {
                         return interaction
                     }
                 }
@@ -1131,6 +1133,7 @@ public class InteractionFinder: NSObject {
             rowIdFilter: rowIdFilter,
             additionalFiltering: .filterForConversationView,
             limit: limit,
+            hideLetKnowPaymentActivationMessages: true,
         )
 
         let uniqueIds = try String.fetchAll(
@@ -1307,6 +1310,7 @@ public class InteractionFinder: NSObject {
         rowIdFilter: RowIdFilter,
         additionalFiltering: InteractionsByRowIdAdditionalFiltering,
         limit: Int?,
+        hideLetKnowPaymentActivationMessages: Bool = false,
     ) -> (String, StatementArguments, isAscending: Bool) {
         let rowIdFilterClause: String
         let rowIdArguments: StatementArguments
@@ -1354,6 +1358,7 @@ public class InteractionFinder: NSObject {
             \(interactionColumn: .threadUniqueId) = ?
             \(rowIdFilterClause)
             \(additionalFilterClause)
+            \(hideLetKnowPaymentActivationMessages ? Self.filterLetKnowPaymentActivationClause : "")
         ORDER BY \(interactionColumn: .id) \(isAscending ? "ASC" : "DESC")
         """
         if let limit {
@@ -1467,6 +1472,14 @@ extension InteractionFinder {
     // This clause has been tuned hand-in-hand with the index_model_TSInteraction_on_nonPlaceholders_uniqueThreadId_id index
     // If you need to adjust this clause, you should probably update the index as well. This is a perf sensitive code path.
     static let filterPlaceholdersClause = "AND \(interactionColumn: .recordType) IS NOT \(SDSRecordType.recoverableDecryptionPlaceholder.rawValue)"
+
+    private static var filterLetKnowPaymentActivationClause: String {
+        guard TSConstants.isUsingLetKnowService else { return "" }
+        return """
+        AND \(interactionColumn: .messageType) IS NOT \(TSInfoMessageType.paymentsActivationRequest.rawValue)
+        AND \(interactionColumn: .messageType) IS NOT \(TSInfoMessageType.paymentsActivated.rawValue)
+        """
+    }
 
     static func filterGroupStoryRepliesClause(interactionsAlias: String? = nil) -> String {
         let columnPrefix: String

@@ -73,10 +73,13 @@ public class DonationReceiptCredentialRedemptionJobQueue {
         )
         self.logger = .donations
 
-        self.jobQueueRunner.listenForReachabilityChanges(reachabilityManager: reachabilityManager)
+        if !TSConstants.isUsingLetKnowService {
+            self.jobQueueRunner.listenForReachabilityChanges(reachabilityManager: reachabilityManager)
+        }
     }
 
     func start(appContext: AppContext) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         guard appContext.isMainApp else { return }
         jobQueueRunner.start(shouldRestartExistingJobs: true)
     }
@@ -168,6 +171,7 @@ public class DonationReceiptCredentialRedemptionJobQueue {
     public func runRedemptionJob(
         jobRecord: DonationReceiptCredentialRedemptionJobRecord,
     ) async throws {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         logger.info("Running redemption job.")
 
         try await withCheckedThrowingContinuation { continuation in

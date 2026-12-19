@@ -239,6 +239,7 @@ public class AttachmentDownloadManagerImpl: AttachmentDownloadManager {
         priority: AttachmentDownloadPriority,
         tx: DBWriteTransaction,
     ) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         guard let storyMessageRowId = message.id else {
             owsFailDebug("Downloading attachments for uninserted message!")
             return
@@ -566,6 +567,7 @@ public class AttachmentDownloadManagerImpl: AttachmentDownloadManager {
                         && attachment?.latestTransitTierInfo != nil
                         // Backup restore download queue does its own fallbacks
                         && record.priority != .backupRestore
+                        && !(error is StoriesDisabledErrorEnum)
 
                 // Not retrying; just delete the enqueued download
                 attachmentDownloadStore.removeAttachmentFromQueue(
@@ -704,6 +706,29 @@ public class AttachmentDownloadManagerImpl: AttachmentDownloadManager {
             guard attachment.asStream() == nil else {
                 // Already a stream! No need to download.
                 return .cancelled
+            }
+
+            if TSConstants.isUsingLetKnowService, record.priority != .backupRestore {
+                let isStoryOnly = db.read { tx in
+                    var hasStoryOwner = false
+                    var hasNonStoryOwner = false
+                    attachmentStore.enumerateAllReferences(
+                        toAttachmentId: record.attachmentId,
+                        tx: tx,
+                    ) { reference, stop in
+                        switch reference.owner {
+                        case .storyMessage:
+                            hasStoryOwner = true
+                        case .message, .thread:
+                            hasNonStoryOwner = true
+                            stop = true
+                        }
+                    }
+                    return hasStoryOwner && !hasNonStoryOwner
+                }
+                if isStoryOnly {
+                    return .unretryableError(StoriesDisabledErrorEnum.disabled)
+                }
             }
 
             switch self.downloadabilityChecker.downloadability(record, attachment: attachment) {

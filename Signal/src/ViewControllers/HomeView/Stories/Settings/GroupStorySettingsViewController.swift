@@ -66,6 +66,10 @@ class GroupStorySettingsViewController: OWSTableViewController2 {
     private func updateTableContents(shouldReload: Bool = true) {
         let contents = OWSTableContents()
         defer { self.setContents(contents, shouldReload: shouldReload) }
+        if TSConstants.isUsingLetKnowService {
+            navigationItem.rightBarButtonItem = nil
+            return
+        }
 
         let viewersSection = OWSTableSection()
         viewersSection.headerTitle = OWSLocalizedString(

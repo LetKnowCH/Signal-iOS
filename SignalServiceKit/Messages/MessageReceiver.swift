@@ -2667,6 +2667,12 @@ class MessageReceiverRequest {
             return .discard
         }
 
+        if TSConstants.isUsingLetKnowService,
+           contentProto.containsDisabledStoryContent {
+            Logger.info("Discarding story content while stories are disabled")
+            return .discard
+        }
+
         if decryptedEnvelope.envelope.story, contentProto.dataMessage?.delete == nil {
             guard StoryManager.areStoriesEnabled(transaction: tx) else {
                 Logger.info("Discarding story message received while stories are disabled")

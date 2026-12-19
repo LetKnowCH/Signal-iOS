@@ -162,7 +162,23 @@ public protocol BackupRequestManager {
         forceRefresh: Bool,
         logger: PrefixedLogger,
     ) async throws -> LibSignalClient.Auth
+
+    #if DEBUG
+    func acquireLetKnowSVRBAuthForDiagnostic(
+        logger: PrefixedLogger,
+    ) async throws -> LetKnowSVRBAuthDiagnosticResultEnum
+    #endif
 }
+
+#if DEBUG
+public extension BackupRequestManager {
+    func acquireLetKnowSVRBAuthForDiagnostic(
+        logger: PrefixedLogger,
+    ) async throws -> LetKnowSVRBAuthDiagnosticResultEnum {
+        throw CancellationError()
+    }
+}
+#endif
 
 extension BackupRequestManager {
     public func fetchBackupServiceAuth(
@@ -497,6 +513,14 @@ public struct BackupRequestManagerImpl: BackupRequestManager {
             },
         )
     }
+
+    #if DEBUG
+    public func acquireLetKnowSVRBAuthForDiagnostic(
+        logger: PrefixedLogger,
+    ) async throws -> LetKnowSVRBAuthDiagnosticResultEnum {
+        return try await backupAuthCredentialManager.acquireLetKnowSVRBAuthForDiagnostic(logger: logger)
+    }
+    #endif
 
     public func fetchSVRBAuthCredential(
         key: MessageRootBackupKey,

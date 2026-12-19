@@ -75,7 +75,13 @@ public enum BuildFlags {
     }
 
     public enum KeyTransparency {
-        public static let enabled = build <= .internal
+        public static let enabled: Bool = {
+            if TSConstants.isUsingLetKnowService, case .staging = TSConstants.libSignalEnv {
+                return true
+            }
+
+            return build <= .internal
+        }()
         public static let conservativeSelfCheck = build <= .internal
     }
 

@@ -50,7 +50,7 @@ public class OutgoingStorySentMessageTranscript: OutgoingSyncMessage {
 
     private let storyEncodedRecipientStates: Data?
     private let storyMessageUniqueId: String?
-    private let isRecipientUpdate: Bool
+    let isRecipientUpdate: Bool
 
     public init(localThread: TSContactThread, timestamp: UInt64, recipientStates: [ServiceId: StoryRecipientState], transaction: DBReadTransaction) {
         // We need to store the encoded data rather than just the uniqueId

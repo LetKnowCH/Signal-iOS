@@ -1180,7 +1180,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     ) {
         let actionSheet = ActionSheetController(title: title, message: message)
 
-        if DebugFlags.internalSettings {
+        if !TSConstants.isUsingLetKnowService && DebugFlags.internalSettings {
             actionSheet.addAction(.init(title: "Export Database (internal)") { [unowned viewController] _ in
                 SignalApp.shared.showExportDatabaseUI(from: viewController) {
                     self.presentLaunchFailureActionSheet(
@@ -1224,6 +1224,15 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         for action in actions {
             switch action {
             case .submitDebugLogsAndCrash:
+                if TSConstants.isUsingLetKnowService {
+                    actionSheet.addAction(.init(title: OWSLocalizedString(
+                        "LETKNOW_APP_LAUNCH_FAILURE_CLOSE_APP",
+                        comment: "Button to close the app after a fatal launch failure without uploading logs",
+                    )) { _ in
+                        owsFail("Exiting after app launch failure")
+                    })
+                    continue
+                }
                 addSubmitDebugLogsAction {
                     DebugLogs.submitLogs(supportTag: supportTag, dumper: logDumper) {
                         owsFail("Exiting after submitting debug logs")
@@ -1231,6 +1240,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                 }
 
             case .submitDebugLogsAndLaunchApp(let window, let launchContext):
+                guard !TSConstants.isUsingLetKnowService else { continue }
                 addSubmitDebugLogsAction { [unowned window] in
                     DebugLogs.submitLogs(supportTag: supportTag, dumper: logDumper) {
                         ignoreErrorAndLaunchApp(in: window, launchContext: launchContext)

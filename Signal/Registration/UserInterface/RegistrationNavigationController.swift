@@ -42,13 +42,15 @@ public class RegistrationNavigationController: OWSNavigationController {
             pushNextController(Guarantee.wrapAsync { await self.coordinator.nextStep() })
         }
 
-        let submitLogsGesture = UITapGestureRecognizer(
-            target: self,
-            action: #selector(didRequestToSubmitDebugLogs),
-        )
-        submitLogsGesture.numberOfTapsRequired = 8
-        submitLogsGesture.delaysTouchesEnded = false
-        view.addGestureRecognizer(submitLogsGesture)
+        if !TSConstants.isUsingLetKnowService {
+            let submitLogsGesture = UITapGestureRecognizer(
+                target: self,
+                action: #selector(didRequestToSubmitDebugLogs),
+            )
+            submitLogsGesture.numberOfTapsRequired = 8
+            submitLogsGesture.delaysTouchesEnded = false
+            view.addGestureRecognizer(submitLogsGesture)
+        }
     }
 
     private var isLoading = false
@@ -497,6 +499,7 @@ public class RegistrationNavigationController: OWSNavigationController {
 
     @objc
     private func didRequestToSubmitDebugLogs() {
+        guard !TSConstants.isUsingLetKnowService else { return }
         if DebugFlags.internalSettings {
             let navVc = UINavigationController(rootViewController: InternalSettingsViewController(
                 mode: .registration,

@@ -97,7 +97,7 @@ public class SystemStoryManager: SystemStoryManagerProtocol {
         self.messageProcessor = messageProcessor
         self.storyMessageFactory = storyMessageFactory
 
-        if CurrentAppContext().isMainApp {
+        if !TSConstants.isUsingLetKnowService, CurrentAppContext().isMainApp {
             appReadiness.runNowOrWhenMainAppDidBecomeReadyAsync { [weak self] in
                 guard DependenciesBridge.shared.tsAccountManager.registrationStateWithMaybeSneakyTransaction.isRegistered else {
                     // Observe when the account is ready before we try and download.
@@ -369,6 +369,7 @@ public class SystemStoryManager: SystemStoryManagerProtocol {
     // MARK: - Implementation
 
     private func downloadOnboardingStoryIfNeeded() async throws {
+        guard !TSConstants.isUsingLetKnowService else { return }
         let knownViewStatus = SSKEnvironment.shared.databaseStorageRef.read {
             self.onboardingStoryViewStatus(transaction: $0)
         }

@@ -197,6 +197,7 @@ public class OWSReceiptManager: NSObject {
     }
 
     public func storyWasRead(_ storyMessage: StoryMessage, circumstance: OWSReceiptCircumstance, transaction: DBWriteTransaction) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         switch circumstance {
         case .onLinkedDevice:
             break
@@ -212,6 +213,7 @@ public class OWSReceiptManager: NSObject {
     }
 
     public func storyWasViewed(_ storyMessage: StoryMessage, circumstance: OWSReceiptCircumstance, transaction: DBWriteTransaction) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         switch circumstance {
         case .onLinkedDevice:
             break
@@ -401,6 +403,7 @@ extension OWSReceiptManager {
         forStoryMessage message: StoryMessage,
         transaction: DBWriteTransaction,
     ) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         guard !message.authorAddress.isSystemStoryAddress else {
             Logger.info("Not sending linked device read receipt for system story")
             return
@@ -431,6 +434,7 @@ extension OWSReceiptManager {
         forStoryMessage message: StoryMessage,
         transaction: DBWriteTransaction,
     ) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         guard !message.authorAddress.isSystemStoryAddress else {
             Logger.info("Not sending linked device viewed receipt for system story")
             return
@@ -448,6 +452,7 @@ extension OWSReceiptManager {
         forStoryMessage message: StoryMessage,
         transaction: DBWriteTransaction,
     ) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         guard !message.authorAddress.isSystemStoryAddress else {
             Logger.info("Not sending sender viewed receipt for system story")
             return

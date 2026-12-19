@@ -61,19 +61,21 @@ class AppSettingsViewController: OWSTableViewController2 {
             object: nil,
         )
 
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(subscriptionStateDidChange),
-            name: DonationReceiptCredentialRedemptionJob.didSucceedNotification,
-            object: nil,
-        )
+        if !TSConstants.isUsingLetKnowService {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(subscriptionStateDidChange),
+                name: DonationReceiptCredentialRedemptionJob.didSucceedNotification,
+                object: nil,
+            )
 
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(hasExpiredGiftBadgeDidChange),
-            name: .hasExpiredGiftBadgeDidChangeNotification,
-            object: nil,
-        )
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(hasExpiredGiftBadgeDidChange),
+                name: .hasExpiredGiftBadgeDidChangeNotification,
+                object: nil,
+            )
+        }
     }
 
     private func updateLocalUserProfile(tx: DBReadTransaction) {
@@ -107,6 +109,7 @@ class AppSettingsViewController: OWSTableViewController2 {
     private var hasExpiredGiftBadge: Bool = false
 
     private func updateHasExpiredGiftBadge() {
+        guard !TSConstants.isUsingLetKnowService else { return }
         self.hasExpiredGiftBadge = DonationSettingsViewController.shouldShowExpiredGiftBadgeSheetWithSneakyTransaction()
     }
 
@@ -174,27 +177,32 @@ class AppSettingsViewController: OWSTableViewController2 {
                 },
             ))
         }
-        section1.add(.init(customCellBlock: { [weak self] in
-            guard let self else { return UITableViewCell() }
-            let accessoryContentView: UIView?
-            if self.hasExpiredGiftBadge {
-                let imageView = UIImageView(image: UIImage(imageLiteralResourceName: "info-fill"))
-                imageView.tintColor = Theme.accentBlueColor
-                imageView.autoSetDimensions(to: CGSize(square: 24))
-                accessoryContentView = imageView
-            } else {
-                accessoryContentView = nil
-            }
-            return OWSTableItem.buildCell(
-                icon: .settingsDonate,
-                itemName: OWSLocalizedString("SETTINGS_DONATE", comment: "Title for the 'donate to signal' link in settings."),
-                accessoryType: .disclosureIndicator,
-                accessoryContentView: accessoryContentView,
-                accessibilityIdentifier: UIView.accessibilityIdentifier(in: self, name: "donate"),
-            )
-        }, actionBlock: { [weak self] in
-            self?.didTapDonate()
-        }))
+        if !TSConstants.isUsingLetKnowService {
+            section1.add(.init(customCellBlock: { [weak self] in
+                guard let self else { return UITableViewCell() }
+                let accessoryContentView: UIView?
+                if self.hasExpiredGiftBadge {
+                    let imageView = UIImageView(image: UIImage(imageLiteralResourceName: "info-fill"))
+                    imageView.tintColor = Theme.accentBlueColor
+                    imageView.autoSetDimensions(to: CGSize(square: 24))
+                    accessoryContentView = imageView
+                } else {
+                    accessoryContentView = nil
+                }
+                return OWSTableItem.buildCell(
+                    icon: .settingsDonate,
+                    itemName: OWSLocalizedString(
+                        "SETTINGS_DONATE",
+                        comment: "Title for the 'donate to signal' link in settings.",
+                    ),
+                    accessoryType: .disclosureIndicator,
+                    accessoryContentView: accessoryContentView,
+                    accessibilityIdentifier: UIView.accessibilityIdentifier(in: self, name: "donate"),
+                )
+            }, actionBlock: { [weak self] in
+                self?.didTapDonate()
+            }))
+        }
         contents.add(section1)
 
         let section2 = OWSTableSection()
@@ -214,17 +222,19 @@ class AppSettingsViewController: OWSTableViewController2 {
                 self?.navigationController?.pushViewController(vc, animated: true)
             },
         ))
-        section2.add(.disclosureItem(
-            icon: .settingsStories,
-            withText: OWSLocalizedString(
-                "STORY_SETTINGS_TITLE",
-                comment: "Label for the stories section of the settings view",
-            ),
-            actionBlock: { [weak self] in
-                let vc = StoryPrivacySettingsViewController()
-                self?.navigationController?.pushViewController(vc, animated: true)
-            },
-        ))
+        if !TSConstants.isUsingLetKnowService {
+            section2.add(.disclosureItem(
+                icon: .settingsStories,
+                withText: OWSLocalizedString(
+                    "STORY_SETTINGS_TITLE",
+                    comment: "Label for the stories section of the settings view",
+                ),
+                actionBlock: { [weak self] in
+                    let vc = StoryPrivacySettingsViewController()
+                    self?.navigationController?.pushViewController(vc, animated: true)
+                },
+            ))
+        }
         section2.add(.disclosureItem(
             icon: .settingsNotifications,
             withText: OWSLocalizedString("SETTINGS_NOTIFICATIONS", comment: "The title for the notification settings."),
@@ -370,7 +380,7 @@ class AppSettingsViewController: OWSTableViewController2 {
         ))
         contents.add(section3)
 
-        if DebugFlags.internalSettings {
+        if !TSConstants.isUsingLetKnowService && DebugFlags.internalSettings {
             let internalSection = OWSTableSection()
             internalSection.add(.disclosureItem(
                 icon: .settingsAdvanced,
@@ -557,6 +567,7 @@ class AppSettingsViewController: OWSTableViewController2 {
     }
 
     private func didTapDonate() {
+        guard !TSConstants.isUsingLetKnowService else { return }
         navigationController?.pushViewController(
             DonationSettingsViewController(),
             animated: true,

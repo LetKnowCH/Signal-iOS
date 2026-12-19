@@ -400,6 +400,7 @@ public class MessageSender {
     }
 
     private func _sendMessage(_ preparedOutgoingMessage: PreparedOutgoingMessage) async throws -> SendMessageFailure? {
+        try preparedOutgoingMessage.validateStorySendPolicy()
         await SSKEnvironment.shared.databaseStorageRef.awaitableWrite { tx in
             preparedOutgoingMessage.updateAllUnsentRecipientsAsSending(tx: tx)
         }
@@ -584,6 +585,11 @@ public class MessageSender {
     }
 
     private func sendPreparedMessage(_ message: any SendableMessage) async throws -> SendMessageFailure? {
+        if TSConstants.isUsingLetKnowService,
+           let transcript = message as? OutgoingStorySentMessageTranscript,
+           !transcript.isRecipientUpdate {
+            throw StoriesDisabledErrorEnum.disabled
+        }
         if DependenciesBridge.shared.appExpiry.isExpired(now: Date()) {
             throw AppExpiredError()
         }

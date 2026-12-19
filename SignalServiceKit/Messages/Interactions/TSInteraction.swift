@@ -113,6 +113,18 @@ extension TSInteraction {
     }
 }
 
+// MARK: - LetKnow legacy payment visibility
+
+extension TSInteraction {
+    public var shouldHideLetKnowPaymentActivationMessage: Bool {
+        guard TSConstants.isUsingLetKnowService, let infoMessage = self as? TSInfoMessage else { return false }
+        switch infoMessage.messageType {
+        case .paymentsActivationRequest, .paymentsActivated: return true
+        default: return false
+        }
+    }
+}
+
 // MARK: - shouldAppearInInbox
 
 extension TSInteraction {

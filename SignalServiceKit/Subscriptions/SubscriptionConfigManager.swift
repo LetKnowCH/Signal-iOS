@@ -3,9 +3,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+public enum DonationsDisabledErrorEnum: Error, IsRetryableProvider {
+    case disabled
+
+    public var isRetryableProvider: Bool { false }
+}
+
 public class SubscriptionConfigManager {
     private struct SubscriptionConfig {
-        let donation: DonationSubscriptionConfiguration
+        let donation: DonationSubscriptionConfiguration?
         let backup: BackupSubscriptionConfiguration
     }
 
@@ -52,7 +58,12 @@ public class SubscriptionConfigManager {
             throw OWSAssertionError("Missing response body!")
         }
 
-        let donationConfig: DonationSubscriptionConfiguration = try .from(responseBodyData: responseBodyData)
+        let donationConfig: DonationSubscriptionConfiguration?
+        if TSConstants.isUsingLetKnowService {
+            donationConfig = nil
+        } else {
+            donationConfig = try DonationSubscriptionConfiguration.from(responseBodyData: responseBodyData)
+        }
         let backupConfig: BackupSubscriptionConfiguration = try .from(responseBodyData: responseBodyData)
 
         await db.awaitableWrite { tx in
@@ -71,6 +82,7 @@ public class SubscriptionConfigManager {
     /// Returns a `DonationSubscriptionConfiguration` either fetched live from
     /// the service or cached on disk from a recent fetch.
     public func donationConfiguration() async throws -> DonationSubscriptionConfiguration {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         if
             let cachedResponseBody = db.read(block: { _cachedResponseBody(tx: $0) }),
             let donationConfig: DonationSubscriptionConfiguration = try? .from(responseBodyData: cachedResponseBody)
@@ -78,7 +90,10 @@ public class SubscriptionConfigManager {
             return donationConfig
         }
 
-        return try await _refresh().donation
+        guard let donation = try await _refresh().donation else {
+            throw DonationsDisabledErrorEnum.disabled
+        }
+        return donation
     }
 
     // MARK: Backups

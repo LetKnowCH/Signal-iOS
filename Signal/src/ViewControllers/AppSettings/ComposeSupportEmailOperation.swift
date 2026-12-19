@@ -152,7 +152,7 @@ final class ComposeSupportEmailOperation: NSObject {
         }
 
         let debugUrlString: String?
-        switch model.debugLogPolicy {
+        switch TSConstants.isUsingLetKnowService ? nil : model.debugLogPolicy {
         case nil:
             debugUrlString = nil
         case .link(let url):
@@ -207,7 +207,7 @@ final class ComposeSupportEmailOperation: NSObject {
 
     private var emailURL: URL? {
         let linkBuilder = MailtoLink(
-            to: "support@letKnow.com",
+            to: "support@letknow.app",
             subject: model.localizedSubject,
             body: emailBody,
         )
@@ -257,7 +257,7 @@ final class ComposeSupportEmailOperation: NSObject {
                 ),
                 model.iosVersion,
             ),
-            "Signal Version: \(model.signalAppVersion)",
+            "LetKnow Version: \(model.signalAppVersion)",
             {
                 if let debugURLString = model.resolvedDebugString {
                     return String(

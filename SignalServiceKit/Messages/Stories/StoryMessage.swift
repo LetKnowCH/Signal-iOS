@@ -914,6 +914,10 @@ public final class StoryMessage: NSObject, SDSCodableModel, Decodable {
     }
 
     public func resendMessageToFailedRecipients(transaction: DBWriteTransaction) {
+        guard !TSConstants.isUsingLetKnowService else {
+            Logger.info("Declining story resend while stories are disabled")
+            return
+        }
         guard case .outgoing(let recipientStates) = manifest else {
             return owsFailDebug("Cannot resend incoming story.")
         }

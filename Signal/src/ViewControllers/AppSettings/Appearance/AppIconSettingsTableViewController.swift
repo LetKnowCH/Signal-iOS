@@ -85,7 +85,8 @@ final class AppIconSettingsTableViewController: OWSTableViewController2 {
         case (_, _, true): 64
         }
 
-        let rows = Self.customIcons.map { row in
+        let iconRows: [[AppIcon]] = TSConstants.isUsingLetKnowService ? [[.default]] : Self.customIcons
+        let rows = iconRows.map { row in
             let icons = row.map { icon in
                 IconButton(icon: icon, iconSize: iconSize) { [weak self] in
                     self?.didTapIcon(icon)
@@ -120,6 +121,21 @@ final class AppIconSettingsTableViewController: OWSTableViewController2 {
     }
 
     private func didTapIcon(_ icon: AppIcon) {
+        if TSConstants.isUsingLetKnowService {
+            guard icon == .default, UIApplication.shared.alternateIconName != nil else { return }
+            UIApplication.shared.setAlternateIconName(nil) { [weak self] error in
+                if let error {
+                    Logger.warn("Failed to restore primary app icon: \(error)")
+                    return
+                }
+                Task { @MainActor [weak self] in
+                    self?.updateIconSelection()
+                    self?.iconDelegate?.didChangeIcon()
+                }
+            }
+            return
+        }
+
         guard UIApplication.shared.currentAppIcon != icon else { return }
 
         UIApplication.shared.setAlternateIconName(icon.alternateIconName) { error in
@@ -176,7 +192,10 @@ final class AppIconSettingsTableViewController: OWSTableViewController2 {
         }
 
         func updateSelectedState() {
-            if UIApplication.shared.currentAppIcon == icon {
+            let isSelected = TSConstants.isUsingLetKnowService
+                ? UIApplication.shared.alternateIconName == nil
+                : UIApplication.shared.currentAppIcon == icon
+            if isSelected {
                 button.transform = .scale(0.8)
                 selectedOutlineView.layer.borderWidth = 3
             } else {

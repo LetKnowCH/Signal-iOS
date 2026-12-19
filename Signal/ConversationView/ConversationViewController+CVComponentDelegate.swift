@@ -1207,6 +1207,7 @@ extension ConversationViewController: CVComponentDelegate {
 
     public func didTapActivatePayments() {
         AssertIsOnMainThread()
+        guard !TSConstants.isUsingLetKnowService else { return }
         SignalApp.shared.showAppSettings(mode: .payments)
     }
 

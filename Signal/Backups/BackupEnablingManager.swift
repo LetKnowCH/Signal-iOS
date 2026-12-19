@@ -54,6 +54,10 @@ final class BackupEnablingManager {
         fromViewController: UIViewController,
         planSelection: ChooseBackupPlanViewController.PlanSelection,
     ) async throws(SheetDisplayableError) {
+        if TSConstants.isUsingLetKnowService, case .paid = planSelection {
+            throw .genericError
+        }
+
         let (
             registrationState,
             localIdentifiers,

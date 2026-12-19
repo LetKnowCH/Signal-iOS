@@ -1386,6 +1386,7 @@ extension CVComponentSystemMessage {
                 ),
             )
         case .paymentsActivationRequest:
+            guard !TSConstants.isUsingLetKnowService else { return nil }
             if
                 infoMessage.isIncomingPaymentsActivationRequest(transaction),
                 !SSKEnvironment.shared.paymentsHelperRef.arePaymentsEnabled(tx: transaction)
@@ -1402,6 +1403,7 @@ extension CVComponentSystemMessage {
                 return nil
             }
         case .paymentsActivated:
+            guard !TSConstants.isUsingLetKnowService else { return nil }
             if infoMessage.isIncomingPaymentsActivated(transaction) {
                 return CVMessageAction(
                     title: OWSLocalizedString(

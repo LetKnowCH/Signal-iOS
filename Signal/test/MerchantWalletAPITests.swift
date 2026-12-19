@@ -9,6 +9,26 @@ import SwiftUI
 import XCTest
 @testable import Signal
 
+private enum ProxyJSONValueEnum: Decodable, Equatable {
+    case string(String)
+    case number(Decimal)
+    case boolean(Bool)
+    case null
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() {
+            self = .null
+        } else if let value = try? container.decode(Bool.self) {
+            self = .boolean(value)
+        } else if let value = try? container.decode(String.self) {
+            self = .string(value)
+        } else {
+            self = .number(try container.decode(Decimal.self))
+        }
+    }
+}
+
 private final class WalletStub: URLProtocol {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -33,13 +53,51 @@ private final class WalletStub: URLProtocol {
         try? JSONDecoder().decode([String: String].self, from: jsonBody())
     }
 
+    private func assertProxyRequest(
+        bearer: String = "access", query: [URLQueryItem] = [], fields: [String: Any]? = nil
+    ) {
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer " + bearer)
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Accept"), "application/json")
+        let components = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
+        XCTAssertEqual(components?.queryItems ?? [], query)
+        guard let fields else {
+            XCTAssertTrue(jsonBody().isEmpty)
+            return
+        }
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+        do {
+            let decoder = JSONDecoder()
+            let actual = try decoder.decode([String: ProxyJSONValueEnum].self, from: jsonBody())
+            let expectedBody = try JSONSerialization.data(withJSONObject: fields)
+            let expected = try decoder.decode([String: ProxyJSONValueEnum].self, from: expectedBody)
+            XCTAssertEqual(actual, expected)
+        } catch {
+            XCTFail("Invalid wallet fixture JSON body: \(error)")
+        }
+    }
+
     override func startLoading() {
         if let value = request.value(forHTTPHeaderField: "X-Fixture-Network-Error"), let code = Int(value) {
             client?.urlProtocol(self, didFailWithError: URLError(URLError.Code(rawValue: code)))
             return
         }
-        let directory = request.url?.path.hasPrefix("/v1/") == true
-        XCTAssertEqual(request.url?.host, directory ? "localhost" : "monolith.letknow.com")
+        let configured = Bundle.main.object(forInfoDictionaryKey: "LetKnowWalletDirectoryHost") as? String
+        let host = configured.flatMap { $0.isEmpty ? nil : $0 } ?? "localhost:18443"
+        XCTAssertTrue(["wallet.stage.letknow.info", "localhost:18443"].contains(host))
+        let origin = URLComponents(string: "https://" + host)
+        XCTAssertNotNil(origin?.host)
+        XCTAssertEqual(request.url?.host, origin?.host)
+        XCTAssertEqual(request.url?.port, origin?.port)
+        if request.url?.path.hasPrefix("/v1/wallet/") == true {
+            let unauthenticated = ["login", "login/verify", "session/refresh", "logout"].map { "/v1/wallet/" + $0 }
+            let authorization = request.value(forHTTPHeaderField: "Authorization")
+            if unauthenticated.contains(request.url?.path ?? "") {
+                XCTAssertNil(authorization)
+            } else {
+                XCTAssertTrue(authorization?.hasPrefix("Bearer ") == true)
+                XCTAssertGreaterThan(authorization?.count ?? 0, "Bearer ".count)
+            }
+        }
         XCTAssertEqual(request.url?.scheme, "https")
         let result: (Int, String)
         switch (request.httpMethod, request.url?.path) {
@@ -54,7 +112,7 @@ private final class WalletStub: URLProtocol {
         case ("POST", "/v1/wallet-link/contacts"):
             XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Basic fixture-credential")
             result = (200, #"{"acis":["fixture-aci"]}"#)
-        case ("POST", "/mobile/activities/export-csv"), ("POST", "/mobile/activities/export-xls"):
+        case ("POST", "/v1/wallet/activity/export/csv"), ("POST", "/v1/wallet/activity/export/xls"):
             let csv = request.url!.path.hasSuffix("csv")
             XCTAssertEqual(
                 request.value(forHTTPHeaderField: "Accept"),
@@ -74,33 +132,72 @@ private final class WalletStub: URLProtocol {
             } else {
                 result = (400, #"{"error":"shop_ip_denied"}"#)
             }
-        case ("GET", "/mobile/merchant/get-stores"):
+        case ("GET", "/v1/wallet/shops/detail"):
+            assertProxyRequest(query: [URLQueryItem(name: "id", value: "1")])
+            result = (200, #"""
+                {"name":"Fixture shop","callbackUrl":"https://example.test/payment",
+                 "callbackUrlWithdraw":null,"ips":"192.0.2.1","shopKey":"fixture-shop-key","status":1}
+                """#)
+        case ("POST", "/v1/wallet/shops"):
+            assertProxyRequest(fields: [
+                "name": "Fixture shop", "callback_url": "https://example.test/payment", "ips": "192.0.2.1",
+                "status": true, "callback_url_withdraw": NSNull(),
+            ])
+            result = (201, "{}")
+        case ("POST", "/v1/wallet/shops/update"):
+            assertProxyRequest(fields: [
+                "id": 1, "name": "Updated fixture shop", "callback_url": "https://example.test/payment",
+                "ips": "192.0.2.1,192.0.2.2", "status": false,
+                "callback_url_withdraw": "https://example.test/withdrawal",
+            ])
+            result = (200, "{}")
+        case ("GET", "/v1/wallet/shops"):
             result = (200, #"{"items":[{"id":1,"name":"Fixture shop","shop_id":"e3b2","status":1}],"lastPage":1}"#)
-        case ("GET", "/mobile/merchant/get-current-user"):
+        case ("GET", "/v1/wallet/account"):
             result = (200, #"{"settings":{"notificationEmail":"fixture@example.test"}}"#)
-        case ("GET", "/mobile/configs/list"):
+        case ("GET", "/v1/wallet/config"):
             result = (200, #"{"LEGAL_LINKS":[{"key":"TERMS_AND_CONDITIONS","url":"https://example.test/terms"}]}"#)
-        case ("GET", "/mobile/global-configuration/get-public-config-items"):
+        case ("GET", "/v1/wallet/exchange/config"):
             result = (
                 200,
                 #"{"items":[{"key":"public_exchange_pairs","value":[{"baseCurrency":"BTC","quotedCurrency":"EUR","buyEnabled":true,"sellEnabled":true}]}]}"#
             )
-        case ("GET", "/mobile/merchant/get-user-banks"):
+        case ("GET", "/v1/wallet/deposits/banks"):
             result = (
                 200,
                 #"{"banks":[{"id":1,"bankName":"Fixture bank","currencyCode":"EUR","iban":"FIXTURE"}],"referenceNumber":"EXAMPLE"}"#
             )
-        case ("GET", "/mobile/activities/list"):
+        case ("GET", "/v1/wallet/activity/detail"):
+            assertProxyRequest(query: [URLQueryItem(name: "operationId", value: "fixture+operation")])
+            XCTAssertTrue(request.url?.absoluteString.hasSuffix("operationId=fixture%2Boperation") == true)
+            result = (200, #"""
+                {"operationDetails":{"operationType":{"value":"CRYPTO_WITHDRAW"}},
+                 "transactionDetails":{"amount":{"value":"0.005"},"currencyCode":{"value":"BTC"}}}
+                """#)
+        case ("GET", "/v1/wallet/activity/pending"):
+            assertProxyRequest(query: [
+                URLQueryItem(name: "page", value: "2"), URLQueryItem(name: "perPage", value: "50"),
+            ])
+            result = (200, #"""
+                {"data":[{"operationId":"fixture+operation","operationType":"CRYPTO_WITHDRAW",
+                 "createdAt":1794500000,"status":"pending","amount":"0.005","currencyCode":"BTC",
+                 "merchantApproval":{"currentCount":1,"requiredCount":2,"isApprovedByCurrentUser":false}}],
+                 "hasMorePages":true}
+                """#)
+        case ("GET", "/v1/wallet/activity/pending/count"):
+            assertProxyRequest()
+            result = (200, #"{"count":3}"#)
+        case ("GET", "/v1/wallet/activity"):
             result = (
                 200,
                 #"{"data":[{"operationId":"sample","operationType":"BUY_CRYPTO_BY_WALLET","createdAt":1794500000,"status":"success","baseAmount":"0.005","baseCurrencyCode":"BTC","quotedAmount":"100","quotedCurrencyCode":"EUR"}],"hasMorePages":false}"#
             )
-        case ("GET", "/mobile/merchant/payment-page/business/get-orders"):
+        case ("GET", "/v1/wallet/invoice-orders"):
             result = (
                 200,
                 #"{"items":[{"order_id":"4abf2ae5-27d2-4fdd-a121-6bf1fe30936b","order_amount":"19.99","order_currency_code":"EUR","step":"new","createdAt":1999990000,"shop_name":"Fixture shop"}],"lastPage":1}"#
             )
-        case ("POST", "/mobile/login"):
+        case ("POST", "/v1/wallet/login"):
             let fields = jsonFields()
             XCTAssertFalse(fields?["deviceId"]?.isEmpty ?? true)
             XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
@@ -112,39 +209,71 @@ private final class WalletStub: URLProtocol {
                 fields?["email"] == "challenge@example.test"
                 ? (202, #"{"data":{"challengeId":"test-challenge"}}"#)
                 : (200, #"{"data":{"accessToken":"access","refreshToken":"refresh"}}"#)
-        case ("POST", "/mobile/2fa/verify"):
+        case ("POST", "/v1/wallet/login/verify"):
             XCTAssertEqual(jsonFields(), ["challengeId": "challenge", "code": "123456"])
             result = (200, #"{"data":{"accessToken":"verified","refreshToken":"refresh"}}"#)
-        case ("GET", "/mobile/currencies/list"):
+        case ("GET", "/v1/wallet/currencies"):
             result = (
                 200,
                 #"[{"code":"BTC","name":"Bitcoin","isFiat":false,"isCrypto":true},{"code":"EUR","name":"Euro","isFiat":true,"isCrypto":false}]"#
             )
-        case ("GET", "/mobile/merchant/get-crypto-deposit-address"):
+        case ("GET", "/v1/wallet/deposits/address"):
             let code = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first?.value ?? ""
             result = (
                 200,
                 #"{"currency":"\#(code)","address":"fixture-deposit-address","network":"Test network","destinationTag":84730109}"#
             )
-        case ("GET", "/mobile/merchant/get-estimate-deposit-fee"):
+        case ("GET", "/v1/wallet/deposits/fee"):
             result = (200, #"{"currencyCode":"EUR","netAmount":"100.00","amount":"101.00","fee":"1.00"}"#)
-        case ("POST", "/mobile/merchant/create-deposit-intention"):
+        case ("POST", "/v1/wallet/deposits"):
             result = (201, "{}")
-        case ("GET", "/mobile/merchant/exchange/calculate"):
+        case ("GET", "/v1/wallet/exchange/quote"):
             result = (
                 200,
                 #"{"baseCurrency":"BTC","quotedCurrency":"EUR","processingFeeCurrency":"EUR","quotedAmount":"100","baseNetAmount":"0.005","rate":"20000","processingFeeAmount":"0"}"#
             )
-        case ("POST", "/mobile/merchant/exchange/execute"):
-            XCTAssertEqual(jsonFields()?["amount"], "100")
-            client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
-            return
-        case ("POST", "/mobile/merchant/crypto-withdraw/estimate"), ("POST", "/mobile/merchant/crypto-withdraw/validate"):
+        case ("POST", "/v1/wallet/exchange"):
+            let fields = jsonFields()
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Accept"), "application/json")
+
+            if fields?["operationType"] == "sell" {
+                XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer access")
+                XCTAssertEqual(fields, [
+                    "baseCurrency": "ETH",
+                    "quotedCurrency": "EUR",
+                    "amount": "0.018",
+                    "operationType": "sell",
+                    "estimateType": "from-base",
+                ])
+                result = (200, "{}")
+            } else {
+                XCTAssertEqual(fields, [
+                    "baseCurrency": "BTC",
+                    "quotedCurrency": "EUR",
+                    "amount": "100",
+                    "operationType": "buy",
+                    "estimateType": "from-quoted",
+                ])
+                client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+                return
+            }
+        case ("POST", "/v1/wallet/withdrawals/estimate"), ("POST", "/v1/wallet/withdrawals/validate"):
             result = (
                 200,
                 #"{"cryptoCurrency":"BTC","fiatCurrency":"EUR","cryptoAmount":"0.005","fiatAmount":"250.00","fee":"0.00005","networkFee":"0.00010"}"#
             )
-        case ("GET", "/mobile/v2/merchant/get-balances"):
+        case ("POST", "/v1/wallet/withdrawals/otp"):
+            assertProxyRequest(bearer: "funded", fields: [:])
+            result = (200, "{}")
+        case ("POST", "/v1/wallet/withdrawals"):
+            assertProxyRequest(bearer: "funded", fields: [
+                "cryptoCurrency": "BTC", "fiatCurrency": "EUR", "cryptoAmount": NSDecimalNumber(string: "0.005"),
+                "withdrawAddress": "fixture", "withdrawDestinationTag": "123", "comment": "Invoice",
+                "code": "123456", "otp": "654321",
+            ])
+            result = (200, "{}")
+        case ("GET", "/v1/wallet/balances"):
             if request.value(forHTTPHeaderField: "Authorization") == "Bearer funded" {
                 result = (
                     200,
@@ -156,25 +285,25 @@ private final class WalletStub: URLProtocol {
                 request.value(forHTTPHeaderField: "Authorization") == "Bearer access"
                 ? (200, #"{"balances":[{"currency":"BTC","balance":"0.00000001"}]}"#)
                 : (401, "{}")
-        case ("GET", "/mobile/merchant/internal-transfer/check-recipient"):
+        case ("GET", "/v1/wallet/transfers/recipient"):
             XCTAssertTrue(request.url!.absoluteString.hasSuffix("email=recipient%2Bstage@example.test"))
             result = (200, #"{"firstName":"Test","lastName":"R."}"#)
-        case ("POST", "/mobile/merchant/internal-transfer/estimate"):
+        case ("POST", "/v1/wallet/transfers/estimate"):
             XCTAssertEqual(jsonFields(), ["amount": "0.00000001", "currencyCode": "BTC"])
             result = (
                 200,
                 #"{"currencyCode":"BTC","amount":"0.000000010","totalFeeAmount":"0.00000001","amountWithFee":"0.00000002"}"#
             )
-        case ("POST", "/mobile/merchant/internal-transfer/execute"):
+        case ("POST", "/v1/wallet/transfers"):
             XCTAssertTrue(
                 ["Bearer access", "Bearer funded"].contains(request.value(forHTTPHeaderField: "Authorization") ?? ""))
             XCTAssertEqual(
                 jsonFields(), ["email": "recipient+stage@example.test", "amount": "0.00000001", "currencyCode": "BTC"])
             result = (204, "")
-        case ("POST", "/mobile/refresh"):
+        case ("POST", "/v1/wallet/session/refresh"):
             XCTAssertEqual(jsonFields(), ["refreshToken": "refresh"])
             result = (200, #"{"data":{"accessToken":"rotated-access","refreshToken":"rotated-refresh"}}"#)
-        case ("POST", "/mobile/logout"):
+        case ("POST", "/v1/wallet/logout"):
             XCTAssertTrue(["refresh", "rotated-refresh"].contains(jsonFields()?["refreshToken"] ?? ""))
             XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
             result = (204, "")
@@ -200,11 +329,32 @@ private final class WalletTestStorage: KeychainStorage {
 }
 
 final class MerchantWalletAPITests: XCTestCase {
+    func testUnmappedWalletRouteIsRejectedBeforeRequest() async throws {
+        let api = makeAPI()
+        defer { api.close() }
+        do {
+            _ = try await api.request("unmapped-wallet-route")
+            XCTFail("Unmapped wallet routes must not be sent")
+        } catch MerchantWalletAPI.Failure.invalidResponse {
+        }
+    }
+
     private func makeAPI(failingWith error: URLError.Code? = nil) -> MerchantWalletAPI {
         let config = URLSessionConfiguration.ephemeral
         if let error { config.httpAdditionalHeaders = ["X-Fixture-Network-Error": String(error.rawValue)] }
         config.protocolClasses = [WalletStub.self]
         return MerchantWalletAPI(configuration: config, directoryCredential: { "fixture-credential" })
+    }
+
+    func testExchangeSellRequestMatchesAndroidPayload() async throws {
+        let api = makeAPI()
+        defer { api.close() }
+
+        let pair = MerchantWalletAPI.ExchangePair(base: "ETH", quoted: "EUR", buy: false)
+        let response = try await api.request(
+            "merchant/exchange/execute", fields: pair.fields("0.018"), bearer: "access",
+            expected: 200, singleUseBody: true)
+        XCTAssertEqual(response, Data("{}".utf8))
     }
 
     func testLoginBalancesAndLogout() async throws {
@@ -358,6 +508,115 @@ final class MerchantWalletAPITests: XCTestCase {
             address: "fixture", tag: "123", comment: "Invoice", acceptedTerms: true)
         XCTAssertEqual(review.fields["withdrawDestinationTag"] as? String, "123")
         XCTAssertEqual(review.details.first { $0.0 == "Total debit" }?.1, "0.00515 BTC")
+    }
+
+    func testProxyJSONComparisonPreservesTypesAndDecimalPrecision() throws {
+        func decode(_ json: String) throws -> [String: ProxyJSONValueEnum] {
+            try JSONDecoder().decode([String: ProxyJSONValueEnum].self, from: Data(json.utf8))
+        }
+        let expected = try decode(#"{"amount":0.005,"status":true,"callback":null,"id":1}"#)
+        XCTAssertEqual(expected["amount"], .number(Decimal(string: "0.005")!))
+        XCTAssertEqual(expected, try decode(#"{"id":1,"callback":null,"status":true,"amount":5e-3}"#))
+        XCTAssertNotEqual(
+            expected, try decode(#"{"amount":0.0050000000000000001,"status":true,"callback":null,"id":1}"#))
+        XCTAssertNotEqual(expected, try decode(#"{"amount":"0.005","status":true,"callback":null,"id":1}"#))
+        XCTAssertNotEqual(expected, try decode(#"{"amount":0.005,"status":1,"callback":null,"id":1}"#))
+        XCTAssertNotEqual(expected, try decode(#"{"amount":0.005,"status":true,"callback":"null","id":1}"#))
+        XCTAssertNotEqual(expected, try decode(#"{"amount":0.005,"status":true,"id":1}"#))
+        XCTAssertNotEqual(expected, try decode(#"{"amount":0.005,"status":true,"callback":null,"id":2}"#))
+        XCTAssertNotEqual(expected, try decode(#"{"amount":0.005,"status":true,"callback":null,"id":1,"extra":0}"#))
+        XCTAssertThrowsError(try decode(#"{"amount":[]}"#))
+    }
+
+    func testPendingActivityAndDetailProxyRoutes() async throws {
+        let api = makeAPI()
+        defer { api.close() }
+        let session = MerchantWalletAPI.Session(accessToken: "access", refreshToken: "refresh")
+        let page = try await api.get(
+            WalletHistory.Page.self, "activities/pending-approval", session: session,
+            query: ["page": "2", "perPage": "50"])
+        XCTAssertEqual(page.data.count, 1)
+        XCTAssertTrue(page.hasMorePages)
+        let row = try XCTUnwrap(page.data.first)
+        XCTAssertEqual(row.id, "fixture+operation")
+        XCTAssertEqual(row.operationType, "CRYPTO_WITHDRAW")
+        XCTAssertEqual(row.status, "pending")
+        XCTAssertEqual(row.amount, "0.005")
+        XCTAssertEqual(row.currencyCode, "BTC")
+        XCTAssertEqual(row.merchantApproval?.currentCount, 1)
+        XCTAssertEqual(row.merchantApproval?.requiredCount, 2)
+        XCTAssertEqual(row.merchantApproval?.isApprovedByCurrentUser, false)
+
+        let count = try await api.get([String: Int].self, "activities/pending-approval/count", session: session)
+        XCTAssertEqual(count, ["count": 3])
+        // WalletHistory.Cell is private to the view; verify the transport response without changing its access level.
+        let detail = try await api.get(
+            [String: [String: [String: String]]].self, "activities/detail", session: session,
+            query: ["operationId": row.id])
+        XCTAssertEqual(detail["operationDetails"]?["operationType"]?["value"], row.operationType)
+        XCTAssertEqual(detail["transactionDetails"]?["amount"]?["value"], row.amount)
+        XCTAssertEqual(detail["transactionDetails"]?["currencyCode"]?["value"], row.currencyCode)
+    }
+
+    @MainActor
+    func testWithdrawalOTPAndExecutionProxyRoutes() async throws {
+        let storage = WalletTestStorage()
+        let owner = UUID().uuidString
+        let model = MerchantWalletModel(api: makeAPI(), storage: { storage }, signalAccount: { owner })
+        await model.open(chatACI: nil)
+        model.email = "funded@example.test"
+        model.password = "fixture"
+        await model.load()
+        XCTAssertNotNil(model.portfolio)
+        XCTAssertEqual(model.session?.accessToken, "funded")
+        let review = try await model.read {
+            try await model.api.withdrawalReview(
+                $0, coin: "BTC", fiat: "EUR", amount: Decimal(string: "0.005")!,
+                address: "fixture", tag: "123", comment: "Invoice", acceptedTerms: true)
+        }
+        try model.approve(review)
+        try await model.requestWithdrawalCode(review)
+        try await model.execute(review, extra: ["code": "123456", "otp": "654321"])
+        XCTAssertEqual(model.accepted, "Withdrawal submitted")
+        XCTAssertFalse(model.uncertain)
+        do {
+            try await model.execute(review, extra: ["code": "123456", "otp": "654321"])
+            XCTFail("A submitted withdrawal must require checking activity")
+        } catch WalletActionError.previousAttempt {}
+        model.acknowledgeHistory()
+        do {
+            try await model.execute(review, extra: ["code": "123456", "otp": "654321"])
+            XCTFail("A reviewed withdrawal must be consumed once")
+        } catch WalletActionError.expired {}
+    }
+
+    func testShopDetailCreateAndUpdateProxyRoutes() async throws {
+        let api = makeAPI()
+        defer { api.close() }
+        let session = MerchantWalletAPI.Session(accessToken: "access", refreshToken: "refresh")
+        let detail = try await api.get(
+            MerchantWalletAPI.ShopSettings.self, "merchant/get-store", session: session, query: ["id": "1"])
+        XCTAssertEqual(detail.name, "Fixture shop")
+        XCTAssertEqual(detail.callbackUrl, "https://example.test/payment")
+        XCTAssertNil(detail.callbackUrlWithdraw)
+        XCTAssertEqual(detail.ips, "192.0.2.1")
+        XCTAssertEqual(detail.shopKey, "fixture-shop-key")
+        XCTAssertTrue(detail.status.active)
+
+        // The editor's save method is private; exercise its request contract through the existing API.
+        let created = try await api.request(
+            "merchant/create-store", fields: [
+                "name": "Fixture shop", "callback_url": "https://example.test/payment", "ips": "192.0.2.1",
+                "status": true, "callback_url_withdraw": NSNull(),
+            ], bearer: session.accessToken, expected: 201, singleUseBody: true)
+        XCTAssertEqual(created, Data("{}".utf8))
+        let updated = try await api.request(
+            "merchant/update-store", fields: [
+                "id": 1, "name": "Updated fixture shop", "callback_url": "https://example.test/payment",
+                "ips": "192.0.2.1,192.0.2.2", "status": false,
+                "callback_url_withdraw": "https://example.test/withdrawal",
+            ], bearer: session.accessToken, expected: 200, singleUseBody: true)
+        XCTAssertEqual(updated, Data("{}".utf8))
     }
 
     func testBrandedDepositQRRetainsProviderPayload() async throws {

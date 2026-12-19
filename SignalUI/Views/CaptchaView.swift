@@ -107,7 +107,7 @@ public class CaptchaView: UIView {
         if let token = url.host, !token.isEmpty {
             delegate?.captchaView(self, didCompleteCaptchaWithToken: token)
         } else {
-            owsFailDebug("Could not parse captcha token: \(url)")
+            owsFailDebug("Could not parse captcha token")
             delegate?.captchaViewDidFailToCompleteCaptcha(self)
         }
     }
@@ -120,7 +120,7 @@ extension CaptchaView: WKNavigationDelegate {
     ) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         let space = challenge.protectionSpace
         guard
-            context == .registration,
+            context == .registration || context.url.host == URL(string: TSConstants.registrationCaptchaURL)?.host,
             TSConstants.isUsingLetKnowService,
             space.host == context.url.host,
             space.authenticationMethod == NSURLAuthenticationMethodServerTrust,

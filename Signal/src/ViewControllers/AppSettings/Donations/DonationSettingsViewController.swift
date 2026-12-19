@@ -450,6 +450,7 @@ class DonationSettingsViewController: OWSTableViewController2 {
     // MARK: - Gift Badge Expiration
 
     static func shouldShowExpiredGiftBadgeSheetWithSneakyTransaction() -> Bool {
+        guard !TSConstants.isUsingLetKnowService else { return false }
         let expiredGiftBadgeID = SSKEnvironment.shared.databaseStorageRef.read { transaction in
             DonationSubscriptionManager.mostRecentlyExpiredGiftBadgeID(transaction: transaction)
         }

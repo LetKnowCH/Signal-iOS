@@ -18,6 +18,7 @@ extension DonationViewsUtil {
         databaseStorage: SDSDatabaseStorage,
         appReadiness: AppReadinessSetter,
     ) async throws {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         let donationStore = DependenciesBridge.shared.externalPendingIDEALDonationStore
         let (success, intent, localIntent) = databaseStorage.read { tx in
             switch donationType {
@@ -73,6 +74,7 @@ extension DonationViewsUtil {
         type donationType: Stripe.IDEALCallbackType,
         databaseStorage: SDSDatabaseStorage,
     ) async -> Bool {
+        guard !TSConstants.isUsingLetKnowService else { return false }
         // Inspect this view controller to find out if the layout is as expected.
         guard
             let frontVC = CurrentAppContext().frontmostViewController(),

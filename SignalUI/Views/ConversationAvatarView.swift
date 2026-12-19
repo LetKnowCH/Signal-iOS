@@ -17,7 +17,7 @@ public protocol ConversationAvatarViewDelegate: UIViewController {
 
 public extension ConversationAvatarViewDelegate {
     func didTapAvatar(_ configuration: ConversationAvatarView.Configuration) {
-        if configuration.hasStoriesToDisplay {
+        if !TSConstants.isUsingLetKnowService, configuration.hasStoriesToDisplay {
             let actionSheet = ActionSheetController()
             actionSheet.addAction(OWSActionSheets.cancelAction)
             actionSheet.addAction(.init(

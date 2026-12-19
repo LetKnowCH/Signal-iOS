@@ -153,6 +153,7 @@ public class DonationUtilities {
         inMode donationMode: DonationMode,
         tsAccountManager: TSAccountManager,
     ) -> Bool {
+        guard !TSConstants.isUsingLetKnowService else { return false }
         guard let registeredState = try? tsAccountManager.registeredStateWithMaybeSneakyTransaction() else {
             // Don't allow donations if unregistered.
             return false

@@ -1107,7 +1107,7 @@ public class NotificationPresenterImpl: NotificationPresenter {
         let message = String(format: messageFormat, errorString)
 
         var userInfo = AppNotificationUserInfo()
-        userInfo.defaultAction = .submitDebugLogs
+        userInfo.defaultAction = TSConstants.isUsingLetKnowService ? .showChatList : .submitDebugLogs
 
         enqueueNotificationAction {
             await self.notifyViaPresenter(
@@ -1233,7 +1233,9 @@ public class NotificationPresenterImpl: NotificationPresenter {
 
     public func notifyUserOfBackupsMediaError() {
         var userInfo = AppNotificationUserInfo()
-        userInfo.defaultAction = .submitDebugLogsForBackupsMediaError
+        userInfo.defaultAction = TSConstants.isUsingLetKnowService
+            ? .showBackupsSettings
+            : .submitDebugLogsForBackupsMediaError
         enqueueNotificationAction {
             await self.notifyViaPresenter(
                 category: .listMediaIntegrityCheckFailure,
@@ -1325,6 +1327,8 @@ public class NotificationPresenterImpl: NotificationPresenter {
         wantsSound: Bool,
         transaction: DBWriteTransaction,
     ) {
+        guard !tsInteraction.shouldHideLetKnowPaymentActivationMessage else { return }
+
         guard let notifiableThread = NotifiableThread(thread) else {
             owsFailDebug("Can't notify for \(type(of: thread))")
             return

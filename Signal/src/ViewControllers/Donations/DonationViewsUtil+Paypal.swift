@@ -16,6 +16,7 @@ extension DonationViewsUtil {
             level: OneTimeBadgeLevel,
             fromViewController: UIViewController,
         ) async throws -> (URL, String) {
+            guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
             return try await ModalActivityIndicatorViewController.presentAndPropagateResult(
                 from: fromViewController,
             ) {

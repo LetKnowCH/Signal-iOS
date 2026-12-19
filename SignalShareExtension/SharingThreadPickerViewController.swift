@@ -91,7 +91,7 @@ class SharingThreadPickerViewController: ConversationPickerViewController {
     }
 
     private func updateStoriesState() {
-        if areAttachmentStoriesCompatPrecheck || canSendTypedItemsToStory() {
+        if !TSConstants.isUsingLetKnowService, areAttachmentStoriesCompatPrecheck || canSendTypedItemsToStory() {
             sectionOptions.insert(.stories)
         } else {
             sectionOptions.remove(.stories)
@@ -222,6 +222,10 @@ class SharingThreadPickerViewController: ConversationPickerViewController {
         selectedConversations: [ConversationItem],
         approvedSend: ApprovedSend,
     ) async -> SendFailure? {
+        if TSConstants.isUsingLetKnowService,
+           selectedConversations.contains(where: { $0.outgoingMessageType == .storyMessage }) {
+            return SendFailure(outgoingMessages: [], error: StoriesDisabledErrorEnum.disabled)
+        }
         switch approvedSend {
         case .text(let messageBody, let linkPreview):
             guard !messageBody.text.isEmpty else {
@@ -511,6 +515,10 @@ class SharingThreadPickerViewController: ConversationPickerViewController {
             actionSheet.addAction(confirmAction)
 
             presentActionSheetOnNavigationController(actionSheet)
+        } else if failure.error is StoriesDisabledErrorEnum {
+            let actionSheet = ActionSheetController(title: failureTitle)
+            actionSheet.addAction(cancelAction)
+            presentActionSheetOnNavigationController(actionSheet)
         } else {
             let actionSheet = ActionSheetController(title: failureTitle)
             actionSheet.addAction(cancelAction)
@@ -527,6 +535,17 @@ class SharingThreadPickerViewController: ConversationPickerViewController {
     func resendMessages(_ outgoingMessages: [PreparedOutgoingMessage]) {
         AssertIsOnMainThread()
         owsAssertDebug(!outgoingMessages.isEmpty)
+
+        if TSConstants.isUsingLetKnowService {
+            do {
+                for message in outgoingMessages {
+                    try message.validateStorySendPolicy()
+                }
+            } catch {
+                showSendFailure(SendFailure(outgoingMessages: outgoingMessages, error: error))
+                return
+            }
+        }
 
         let databaseStorage = SSKEnvironment.shared.databaseStorageRef
         let messageSenderJobQueue = SSKEnvironment.shared.messageSenderJobQueueRef

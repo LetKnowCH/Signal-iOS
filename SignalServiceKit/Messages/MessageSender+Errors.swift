@@ -28,6 +28,21 @@ public enum MessageSenderError: Error, UserErrorDescriptionProvider {
 
 // MARK: -
 
+public enum StoriesDisabledErrorEnum: Error, IsRetryableProvider, UserErrorDescriptionProvider {
+    case disabled
+
+    public var isRetryableProvider: Bool { false }
+
+    public var localizedDescription: String {
+        OWSLocalizedString(
+            "MESSAGE_STATUS_SEND_FAILED",
+            comment: "Label indicating that a message failed to send.",
+        )
+    }
+}
+
+// MARK: -
+
 extension Error {
     public var isFatalError: Bool {
         switch self {

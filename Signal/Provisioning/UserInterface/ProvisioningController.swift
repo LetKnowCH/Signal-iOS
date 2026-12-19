@@ -138,6 +138,7 @@ class ProvisioningController: NSObject {
     private func setUpDebugLogsGesture(
         on navigationController: UINavigationController,
     ) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         let submitLogsGesture = UITapGestureRecognizer(target: self, action: #selector(submitLogs))
         submitLogsGesture.numberOfTapsRequired = 8
         submitLogsGesture.delaysTouchesEnded = false
@@ -147,6 +148,7 @@ class ProvisioningController: NSObject {
     @objc
     @MainActor
     private func submitLogs() {
+        guard !TSConstants.isUsingLetKnowService else { return }
         DebugLogs.submitLogs(supportTag: "Onboarding", dumper: .fromGlobals())
     }
 

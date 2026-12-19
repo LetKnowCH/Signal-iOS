@@ -3,6 +3,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 
+#if DEBUG
+import Foundation
+
+/// Temporary, opt-in isolation of Backup execution for Stage SVRB diagnostics.
+public enum LetKnowSVRBDiagnosticModeEnum {
+    public static let isEnabled: Bool = {
+        guard TSConstants.isUsingLetKnowService, case .staging = TSConstants.libSignalEnv else {
+            return false
+        }
+        return ProcessInfo.processInfo.arguments.contains("-LetKnowSVRBDiagnosticOnly")
+    }()
+}
+#endif
+
 public enum BackupExportJobRunnerUpdate {
     case progress(OWSSequentialProgress<BackupExportJobStage>)
     case completion(Result<Void, Error>)
@@ -146,6 +160,12 @@ class BackupExportJobRunnerImpl: BackupExportJobRunner {
     // MARK: -
 
     func resumeIfNecessary() {
+        #if DEBUG
+        if LetKnowSVRBDiagnosticModeEnum.isEnabled {
+            return
+        }
+        #endif
+
         let resumptionPoint: BackupExportJobStore.ResumptionPoint? = db.read { tx in
             backupExportJobStore.lastReachedResumptionPoint(tx: tx)
         }
@@ -177,6 +197,12 @@ class BackupExportJobRunnerImpl: BackupExportJobRunner {
         mode: BackupExportJobMode,
         resumptionPoint: BackupExportJobStore.ResumptionPoint?,
     ) -> Task<Void, Error> {
+        #if DEBUG
+        if LetKnowSVRBDiagnosticModeEnum.isEnabled {
+            return Task { throw CancellationError() }
+        }
+        #endif
+
         return state.update { [self] _state in
             if let currentExportJobTask = _state.currentExportJobTask {
                 return currentExportJobTask

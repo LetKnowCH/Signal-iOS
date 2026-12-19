@@ -437,6 +437,7 @@ extension ContactAboutSheet: ConversationAvatarViewDelegate {
     }
 
     func presentStoryViewController() {
+        guard !TSConstants.isUsingLetKnowService else { return }
         let vc = StoryPageViewController(
             context: self.thread.storyContext,
             spoilerState: self.spoilerState,

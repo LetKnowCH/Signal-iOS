@@ -47,6 +47,7 @@ extension DonationViewsUtil {
             threadId: String,
             transaction: DBReadTransaction,
         ) throws {
+            guard !TSConstants.isUsingLetKnowService else { throw SendGiftError.failedAndUserNotCharged }
             let isAlreadyGifting = DonationUtilities.sendGiftBadgeJobQueue.alreadyHasJob(
                 threadId: threadId,
                 transaction: transaction,
@@ -84,6 +85,7 @@ extension DonationViewsUtil {
             amount: FiatMoney,
             withStripePaymentMethod paymentMethod: Stripe.PaymentMethod,
         ) async throws -> PreparedGiftPayment {
+            guard !TSConstants.isUsingLetKnowService else { throw SendGiftError.failedAndUserNotCharged }
             do {
                 return try await withCooperativeTimeout(seconds: 30) {
                     let paymentIntent = try await Stripe.createBoostPaymentIntent(
@@ -141,6 +143,7 @@ extension DonationViewsUtil {
             blockingManager: BlockingManager,
             onChargeSucceeded: @MainActor () -> Void = {},
         ) async throws {
+            guard !TSConstants.isUsingLetKnowService else { throw SendGiftError.failedAndUserMaybeCharged }
             let jobRecord = SendGiftBadgeJobQueue.createJob(
                 preparedPayment: preparedPayment,
                 receiptRequest: ReceiptCredentialManager.generateReceiptRequest(),

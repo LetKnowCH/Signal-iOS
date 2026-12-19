@@ -140,6 +140,12 @@ class BackupOnboardingCoordinator {
             aep: aep,
             onContinue: { [self] confirmKeyViewController in
                 Task {
+                    if TSConstants.isUsingLetKnowService,
+                       case .disabled = db.read(block: { backupSettingsStore.backupPlan(tx: $0) }) {
+                        await enableBackups(planSelection: .free, fromViewController: confirmKeyViewController)
+                        return
+                    }
+
                     do throws(SheetDisplayableError) {
                         try await showChooseBackupPlan()
                     } catch {

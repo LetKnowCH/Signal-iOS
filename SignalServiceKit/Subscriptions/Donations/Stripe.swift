@@ -53,6 +53,7 @@ public enum Stripe {
         level: OneTimeBadgeLevel,
         paymentMethod: OWSRequestFactory.StripePaymentMethod,
     ) async throws -> PaymentIntent {
+        guard !TSConstants.isUsingLetKnowService else { throw DonationsDisabledErrorEnum.disabled }
         // The description is never translated as it's populated into an
         // english only receipt by Stripe.
         let request = OWSRequestFactory.boostStripeCreatePaymentIntent(

@@ -322,6 +322,8 @@ extension ConversationSettingsViewController {
     }
 
     private func addBadgesItemIfNecessary(to contents: OWSTableContents) {
+        guard !TSConstants.isUsingLetKnowService else { return }
+
         guard !thread.isNoteToSelf, isContactThread else { return }
         guard let contactAddress = (thread as? TSContactThread)?.contactAddress else { return }
 

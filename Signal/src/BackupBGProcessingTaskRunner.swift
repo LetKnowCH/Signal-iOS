@@ -43,6 +43,12 @@ class BackupBGProcessingTaskRunner: BGProcessingTaskRunner {
     static let requiresExternalPower = true
 
     func run() async throws {
+        #if DEBUG
+        if LetKnowSVRBDiagnosticModeEnum.isEnabled {
+            throw CancellationError()
+        }
+        #endif
+
         try await runWithChatConnection(
             backgroundMessageFetcherFactory: backgroundMessageFetcherFactory(),
             operation: {
@@ -70,6 +76,12 @@ class BackupBGProcessingTaskRunner: BGProcessingTaskRunner {
     }
 
     func startCondition() -> BGProcessingTaskStartCondition {
+        #if DEBUG
+        if LetKnowSVRBDiagnosticModeEnum.isEnabled {
+            return .never
+        }
+        #endif
+
         return db.read { tx -> BGProcessingTaskStartCondition in
             guard tsAccountManager().registrationState(tx: tx).isRegisteredPrimaryDevice else {
                 return .never

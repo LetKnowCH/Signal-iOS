@@ -303,7 +303,7 @@ class EmojiPickerCollectionView: UICollectionView {
         }
         hasLoadedEmojiSearch = true
         loadEmojiSearch()
-        if emojiSearchIndex == nil, emojiSearchLocalization != nil {
+        if !TSConstants.isUsingLetKnowService, emojiSearchIndex == nil, emojiSearchLocalization != nil {
             Task {
                 try await EmojiSearchIndex.updateManifest()
                 self.loadEmojiSearch()
@@ -591,6 +591,7 @@ enum EmojiSearchIndex {
     private static let emojiSearchIndexAvailableLocalizationsKey = "emojiSearchIndexAvailableLocalizationsKey"
 
     static func updateManifest() async throws {
+        guard !TSConstants.isUsingLetKnowService else { return }
         let databaseStorage = SSKEnvironment.shared.databaseStorageRef
         let signalService = SSKEnvironment.shared.signalServiceRef
 

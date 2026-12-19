@@ -64,6 +64,7 @@ class ExperienceUpgradeManager {
                         return ExperienceUpgradeManifest
                             .checkPreconditionsForCreateUsernameReminder(transaction: transaction)
                     case .remoteMegaphone(let megaphone):
+                        guard !TSConstants.isUsingLetKnowService else { return false }
                         return ExperienceUpgradeManifest
                             .checkPreconditionsForRemoteMegaphone(megaphone, tx: transaction)
                     case .inactiveLinkedDeviceReminder:
@@ -339,6 +340,7 @@ class ExperienceUpgradeManager {
         case .contactPermissionReminder:
             return ContactPermissionReminderMegaphone(experienceUpgrade: experienceUpgrade, fromViewController: fromViewController)
         case .remoteMegaphone(let megaphone):
+            guard !TSConstants.isUsingLetKnowService else { return nil }
             return RemoteMegaphone(
                 experienceUpgrade: experienceUpgrade,
                 remoteMegaphoneModel: megaphone,

@@ -33,6 +33,7 @@ public class StoryManager {
         localIdentifiers: LocalIdentifiers,
         transaction: DBWriteTransaction,
     ) throws {
+        guard !TSConstants.isUsingLetKnowService else { return }
         guard
             StoryFinder.story(
                 timestamp: timestamp,
@@ -130,6 +131,9 @@ public class StoryManager {
         _ proto: SSKProtoSyncMessageSent,
         transaction: DBWriteTransaction,
     ) throws {
+        if TSConstants.isUsingLetKnowService, !proto.isRecipientUpdate {
+            return
+        }
         let existingStory = StoryFinder.story(
             timestamp: proto.timestamp,
             author: DependenciesBridge.shared.tsAccountManager.localIdentifiers(tx: transaction)!.aci,
@@ -149,7 +153,7 @@ public class StoryManager {
                     Logger.info("Deleting story with timestamp \(existingStory.timestamp) with no remaining contexts")
                     existingStory.anyRemove(transaction: transaction)
                 }
-            } else {
+            } else if !TSConstants.isUsingLetKnowService {
                 owsFailDebug("Missing existing story for recipient update with timestamp \(proto.timestamp)")
             }
         } else if existingStory == nil {
@@ -314,9 +318,12 @@ extension StoryManager {
     private static var areStoriesEnabledCache = AtomicBool(true, lock: .sharedGlobal)
 
     /// A cache of if stories are enabled for the local user. For convenience, this also factors in whether the overall feature is available to the user.
-    public static var areStoriesEnabled: Bool { areStoriesEnabledCache.get() }
+    public static var areStoriesEnabled: Bool {
+        !TSConstants.isUsingLetKnowService && areStoriesEnabledCache.get()
+    }
 
     public static func setAreStoriesEnabled(_ areStoriesEnabled: Bool, shouldUpdateStorageService: Bool = true, transaction: DBWriteTransaction) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         keyValueStore.setBool(areStoriesEnabled, key: areStoriesEnabledKey, transaction: transaction)
         areStoriesEnabledCache.set(areStoriesEnabled)
 
@@ -329,9 +336,11 @@ extension StoryManager {
         }
     }
 
-    /// Have stories been enabled by the local user. This never factors in any remote information, like is the feature available to the user.
+    /// Have stories been enabled by the local user, subject to the LetKnow service restriction.
+    /// Does not factor in remote feature availability.
     public static func areStoriesEnabled(transaction: DBReadTransaction) -> Bool {
-        keyValueStore.getBool(areStoriesEnabledKey, defaultValue: true, transaction: transaction)
+        guard !TSConstants.isUsingLetKnowService else { return false }
+        return keyValueStore.getBool(areStoriesEnabledKey, defaultValue: true, transaction: transaction)
     }
 
     private static func cacheAreStoriesEnabled() {
@@ -494,5 +503,25 @@ public extension StoryContextAssociatedData.SourceContext {
         case .group(let groupId):
             return .groupId(groupId)
         }
+    }
+}
+
+// MARK: - Story content policy
+
+extension SSKProtoContent {
+    var containsDisabledStoryContent: Bool {
+        func isStoryReply(_ message: SSKProtoDataMessage?) -> Bool {
+            message?.storyContext != nil && message?.delete == nil
+        }
+
+        if storyMessage != nil || isStoryReply(dataMessage) || isStoryReply(editMessage?.dataMessage) {
+            return true
+        }
+        if let sent = syncMessage?.sent {
+            return (sent.storyMessage != nil && !sent.isRecipientUpdate)
+                || isStoryReply(sent.message)
+                || isStoryReply(sent.editMessage?.dataMessage)
+        }
+        return false
     }
 }

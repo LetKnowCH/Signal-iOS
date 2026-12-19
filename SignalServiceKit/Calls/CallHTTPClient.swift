@@ -26,14 +26,36 @@ extension CallHTTPClient: HTTPDelegate {
     public func sendRequest(requestId: UInt32, request: HTTPRequest) {
         AssertIsOnMainThread()
 
+        let requestURL = URL(string: request.url)
+
+        let isLetKnowCallingRequest = TSConstants.isUsingLetKnowService
+            && requestURL?.scheme?.lowercased() == "https"
+            && requestURL?.host?.lowercased() == "calling.stage.letknow.info"
+            && requestURL?.port == 8445
+
+        let securityPolicy = isLetKnowCallingRequest
+            ? OWSURLSession.defaultSecurityPolicy
+            : OWSURLSession.signalServiceSecurityPolicy
+
         let session = OWSURLSession(
-            securityPolicy: OWSURLSession.signalServiceSecurityPolicy,
+            securityPolicy: securityPolicy,
             configuration: OWSURLSession.defaultConfigurationWithoutCaching,
-            canUseSignalProxy: true,
+            canUseSignalProxy: !isLetKnowCallingRequest,
         )
         session.require2xxOr3xx = false
         session.allowRedirects = true
         session.customRedirectHandler = { redirectedRequest in
+            if isLetKnowCallingRequest {
+                guard
+                    let redirectedURL = redirectedRequest.url,
+                    redirectedURL.scheme?.lowercased() == requestURL?.scheme?.lowercased(),
+                    redirectedURL.host?.lowercased() == requestURL?.host?.lowercased(),
+                    redirectedURL.port == requestURL?.port
+                else {
+                    return nil
+                }
+            }
+
             var redirectedRequest = redirectedRequest
             if
                 let authHeader = request.headers.first(where: {

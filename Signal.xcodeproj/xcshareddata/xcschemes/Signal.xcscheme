@@ -128,6 +128,26 @@
             isEnabled = "NO">
          </CommandLineArgument>
          <CommandLineArgument
+            argument = "-LetKnowSVRBDiagnosticOnly"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "-LetKnowSVRBCheckPrerequisitesOnly"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "-LetKnowSVRBProbeNativeTransportOnly"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "-LetKnowSVRBAcquireCredentialOnly"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
+            argument = "-LetKnowSVRBCaptureEvidenceOnly"
+            isEnabled = "NO">
+         </CommandLineArgument>
+         <CommandLineArgument
             argument = "-UseLibsignalForUnidentifiedWebsocket YES"
             isEnabled = "NO">
          </CommandLineArgument>

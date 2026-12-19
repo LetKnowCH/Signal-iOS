@@ -104,6 +104,7 @@ class ChatListFYISheetCoordinator {
         } else if let sheet = shouldShowBadgeIssueSheet(errorMode: .recurringSubscriptionRenewal, tx: tx) {
             return sheet
         } else if
+            !TSConstants.isUsingLetKnowService,
             let expiredBadgeID = donationSubscriptionManager.mostRecentlyExpiredBadgeID(transaction: tx),
             donationSubscriptionManager.showExpirySheetOnHomeScreenKey(transaction: tx)
         {
@@ -140,6 +141,7 @@ class ChatListFYISheetCoordinator {
         successMode: DonationReceiptCredentialResultStore.Mode,
         tx: DBReadTransaction,
     ) -> FYISheet? {
+        guard !TSConstants.isUsingLetKnowService else { return nil }
         guard
             let redemptionSuccess = donationReceiptCredentialResultStore
                 .getRedemptionSuccess(successMode: successMode, tx: tx),
@@ -164,6 +166,7 @@ class ChatListFYISheetCoordinator {
         errorMode: DonationReceiptCredentialResultStore.Mode,
         tx: DBReadTransaction,
     ) -> FYISheet? {
+        guard !TSConstants.isUsingLetKnowService else { return nil }
         guard
             let redemptionError = donationReceiptCredentialResultStore
                 .getRequestError(errorMode: errorMode, tx: tx),

@@ -37,7 +37,11 @@ public class NotificationActionHandler {
             case .submitDebugLogs:
                 await submitDebugLogs(supportTag: nil)
             case .submitDebugLogsForBackupsMediaError:
-                await submitDebugLogs(supportTag: "BackupsMedia")
+                if TSConstants.isUsingLetKnowService {
+                    showBackupsSettings()
+                } else {
+                    await submitDebugLogs(supportTag: "BackupsMedia")
+                }
             case .reregister:
                 await reregister(appReadiness: appReadiness)
             case .showChatList:
@@ -111,6 +115,9 @@ public class NotificationActionHandler {
         guard !replyText.isEmpty else { return }
 
         let notificationMessage = try await self.notificationMessage(forUserInfo: userInfo)
+        if TSConstants.isUsingLetKnowService, notificationMessage.isGroupStoryReply {
+            throw StoriesDisabledErrorEnum.disabled
+        }
         let thread = notificationMessage.thread
         let interaction = notificationMessage.interaction
         var draftModelForSending: DraftQuotedReplyModel.ForSending?
@@ -196,6 +203,7 @@ public class NotificationActionHandler {
 
     @MainActor
     private class func showMyStories(appReadiness: AppReadiness) async {
+        guard !TSConstants.isUsingLetKnowService else { return }
         await withCheckedContinuation { continuation in
             appReadiness.runNowOrWhenMainAppDidBecomeReadyAsync {
                 continuation.resume()
@@ -217,6 +225,7 @@ public class NotificationActionHandler {
 
     @MainActor
     private class func showGroupStoryReplyThread(notificationMessage: NotificationMessage) {
+        guard !TSConstants.isUsingLetKnowService else { return }
         guard notificationMessage.isGroupStoryReply, let storyMessage = notificationMessage.storyMessage else {
             return owsFailDebug("Unexpectedly missing story message")
         }
@@ -259,6 +268,9 @@ public class NotificationActionHandler {
 
     private class func reactWithThumbsUp(userInfo: AppNotificationUserInfo) async throws {
         let notificationMessage = try await self.notificationMessage(forUserInfo: userInfo)
+        if TSConstants.isUsingLetKnowService, notificationMessage.isGroupStoryReply {
+            throw StoriesDisabledErrorEnum.disabled
+        }
 
         let thread = notificationMessage.thread
         let interaction = notificationMessage.interaction
@@ -351,6 +363,7 @@ public class NotificationActionHandler {
 
     @MainActor
     private class func submitDebugLogs(supportTag: String?) async {
+        guard !TSConstants.isUsingLetKnowService else { return }
         await withCheckedContinuation { continuation in
             DebugLogs.submitLogs(supportTag: supportTag, dumper: .fromGlobals()) {
                 continuation.resume()

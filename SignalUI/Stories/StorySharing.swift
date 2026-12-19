@@ -12,6 +12,10 @@ public enum StorySharing {
         to conversations: [ConversationItem],
     ) async throws -> [AttachmentMultisend.EnqueueResult] {
         let storyConversations = conversations.filter { $0.outgoingMessageType == .storyMessage }
+        if TSConstants.isUsingLetKnowService {
+            guard storyConversations.isEmpty else { throw StoriesDisabledErrorEnum.disabled }
+            return []
+        }
         return try await AttachmentMultisend.enqueueTextAttachment(
             buildTextAttachment(with: messageBody, linkPreviewDraft: linkPreviewDraft),
             to: storyConversations,

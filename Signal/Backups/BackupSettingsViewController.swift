@@ -206,6 +206,8 @@ class BackupSettingsViewController:
     /// before init, prompting to contact support if we fail here as well (maybe
     /// we're having parsing issues or something).
     private func refreshBackupSubscriptionConfig() async {
+        guard !TSConstants.isUsingLetKnowService else { return }
+
         do {
             let backupSubscriptionConfig = try await subscriptionConfigManager.backupConfiguration()
 
@@ -760,6 +762,10 @@ class BackupSettingsViewController:
         case .paidAsTester:
             return .paidButFreeForTesters
         case .disabling, .disabled:
+            if TSConstants.isUsingLetKnowService,
+               db.read(block: { backupSubscriptionManager.getIAPSubscriberData(tx: $0) == nil }) {
+                return .freeAndDisabled
+            }
             // Our IAP subscription may be active even if Backups are disabled,
             // and if so we want to load the state of said subscription.
             break
@@ -1659,9 +1665,27 @@ struct BackupSettingsView: View {
         self.viewModel = viewModel
     }
 
+    private var shouldShowSubscriptionUI: Bool {
+        guard TSConstants.isUsingLetKnowService else { return true }
+
+        switch viewModel.backupPlan {
+        case .paid, .paidExpiringSoon, .paidAsTester:
+            return true
+        case .free:
+            return false
+        case .disabled, .disabling:
+            switch viewModel.backupSubscriptionLoadingState {
+            case .loading, .loaded(.freeAndEnabled), .loaded(.freeAndDisabled):
+                return false
+            default:
+                return true
+            }
+        }
+    }
+
     var body: some View {
         SignalList {
-            if viewModel.backupSubscriptionAlreadyRedeemed {
+            if shouldShowSubscriptionUI, viewModel.backupSubscriptionAlreadyRedeemed {
                 SignalSection {
                     HStack(alignment: .center, spacing: 16) {
                         Image(.backupErrorBold)
@@ -1692,12 +1716,14 @@ struct BackupSettingsView: View {
                 .listRowBackground(Color.Signal.quaternaryFill)
             }
 
-            SignalSection {
-                BackupSubscriptionView(
-                    backupSubscriptionConfiguration: viewModel.backupSubscriptionConfiguration,
-                    loadingState: viewModel.backupSubscriptionLoadingState,
-                    viewModel: viewModel,
-                )
+            if shouldShowSubscriptionUI {
+                SignalSection {
+                    BackupSubscriptionView(
+                        backupSubscriptionConfiguration: viewModel.backupSubscriptionConfiguration,
+                        loadingState: viewModel.backupSubscriptionLoadingState,
+                        viewModel: viewModel,
+                    )
+                }
             }
 
             switch contents {
@@ -1846,7 +1872,8 @@ struct BackupSettingsView: View {
                         viewModel: viewModel,
                     )
 
-                    if BuildFlags.Backups.showOptimizeMedia {
+                    if BuildFlags.Backups.showOptimizeMedia,
+                       !TSConstants.isUsingLetKnowService || viewModel.optimizeLocalStorageAvailable {
                         Toggle(
                             OWSLocalizedString(
                                 "BACKUP_SETTINGS_OPTIMIZE_LOCAL_STORAGE_TOGGLE_TITLE",
@@ -1859,7 +1886,8 @@ struct BackupSettingsView: View {
                         ).disabled(!viewModel.optimizeLocalStorageAvailable)
                     }
                 } footer: {
-                    if BuildFlags.Backups.showOptimizeMedia {
+                    if BuildFlags.Backups.showOptimizeMedia,
+                       !TSConstants.isUsingLetKnowService || viewModel.optimizeLocalStorageAvailable {
                         let footerText: String = if
                             viewModel.optimizeLocalStorageAvailable,
                             viewModel.isPaidPlanTester
@@ -2013,6 +2041,15 @@ private struct ReenableBackupsButton: View {
     let viewModel: BackupSettingsViewModel
 
     private var enableBackupsPlanSelection: BackupSettingsViewModel.EnableBackupsPlanSelection? {
+        if TSConstants.isUsingLetKnowService {
+            switch backupSubscriptionLoadingState {
+            case .loaded(.freeAndEnabled), .loaded(.freeAndDisabled):
+                return .required(.free)
+            default:
+                break
+            }
+        }
+
         switch backupSubscriptionLoadingState {
         case .loading, .networkError:
             // Don't let them reenable until we know more.

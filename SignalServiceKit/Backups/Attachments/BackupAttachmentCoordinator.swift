@@ -306,6 +306,12 @@ public actor BackupAttachmentCoordinatorImpl: BackupAttachmentCoordinator {
     }
 
     private func scheduleOperations(_ operations: [Operation]) {
+        #if DEBUG
+        if LetKnowSVRBDiagnosticModeEnum.isEnabled {
+            return
+        }
+        #endif
+
         guard appContext.isMainApp, tsAccountManager.registrationStateWithMaybeSneakyTransaction.isRegistered else {
             return
         }
@@ -321,6 +327,12 @@ public actor BackupAttachmentCoordinatorImpl: BackupAttachmentCoordinator {
     }
 
     private func awaitOperations(_ operations: [Operation]) async throws {
+        #if DEBUG
+        if LetKnowSVRBDiagnosticModeEnum.isEnabled {
+            throw CancellationError()
+        }
+        #endif
+
         guard appContext.isMainApp else {
             return
         }
@@ -381,6 +393,12 @@ public actor BackupAttachmentCoordinatorImpl: BackupAttachmentCoordinator {
     }
 
     private func kickOffNextOperation() {
+        #if DEBUG
+        if LetKnowSVRBDiagnosticModeEnum.isEnabled {
+            return
+        }
+        #endif
+
         guard appReadiness.isAppReady && appContext.isMainApp && tsAccountManager.registrationStateWithMaybeSneakyTransaction.isRegistered else {
             // We will kick off again when the app is ready; whatever
             // got scheduled will run then.

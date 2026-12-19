@@ -147,6 +147,7 @@ public class PaymentsSettingsViewController: OWSTableViewController2 {
     }
 
     private func showSavePaymentsPassphraseUIIfNeeded() {
+        guard !TSConstants.isUsingLetKnowService else { return }
         guard savePassphraseShown == false else { return }
         guard let amount = SUIEnvironment.shared.paymentsSwiftRef.currentPaymentBalance?.amount else { return }
         guard amount.picoMob > 0 else { return }
@@ -171,6 +172,7 @@ public class PaymentsSettingsViewController: OWSTableViewController2 {
     }
 
     private var helpCardsForNotEnabled: [HelpCard] {
+        guard !TSConstants.isUsingLetKnowService else { return [] }
         let helpCards: [HelpCard] = [
             .aboutMobileCoin,
             .addMoney,
@@ -180,6 +182,7 @@ public class PaymentsSettingsViewController: OWSTableViewController2 {
     }
 
     private var helpCardsForEnabled: [HelpCard] {
+        guard !TSConstants.isUsingLetKnowService else { return [] }
         // Order matters as we build this list.
         var helpCards = OrderedSet<HelpCard>()
 
