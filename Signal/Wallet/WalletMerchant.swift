@@ -565,6 +565,15 @@ private struct InvoiceEditor: View {
                         ).foregroundStyle(.red)
                     }
                     TextField("Customer reference", text: $customer)
+                    if customer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || customer.count > 199 {
+                        Text(OWSLocalizedString(
+                            "LETKNOW_INVOICE_REFERENCE_HINT",
+                            value: "Customer reference is required. Enter up to 199 characters.",
+                            comment: "Explains the customer reference requirement for payment links.",
+                        ))
+                        .font(.footnote)
+                        .foregroundStyle(customer.isEmpty ? Color.secondary : Color.red)
+                    }
                     Text("The link expires after 2 hours.").font(.footnote).foregroundStyle(.secondary)
                 }
                 if !error.isEmpty {

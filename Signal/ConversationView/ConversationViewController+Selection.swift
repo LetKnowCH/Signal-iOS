@@ -393,7 +393,7 @@ extension ConversationViewController {
                 guard let self else { return }
                 TSInteraction.showDeleteForEveryoneConfirmationIfNecessary(
                     deleteType: deleteType,
-                    completion: {
+                    completion: { [self] in
                         ModalActivityIndicatorViewController.present(
                             fromViewController: self,
                             canCancel: false,
@@ -626,7 +626,7 @@ extension ConversationViewController {
                         tx: $0,
                     )
                 }
-                DispatchQueue.main.async {
+                DispatchQueue.main.async { [self] in
                     modalActivityIndicator.dismiss { [weak self] in
                         guard let self else { return }
                         self.uiMode = .normal

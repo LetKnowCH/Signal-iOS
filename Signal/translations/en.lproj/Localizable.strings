@@ -10189,3 +10189,6 @@
 "LETKNOW_CALL_QUALITY_SURVEY_SUBMIT" = "Submit Feedback";
 
 "LETKNOW_SUPPORT_COMPOSE_EMAIL" = "Compose Email";
+
+"LETKNOW_CONNECTIONS_FOOTER" = "Your connections can see your name and photo.";
+"LETKNOW_INVOICE_REFERENCE_HINT" = "Customer reference is required. Enter up to 199 characters.";

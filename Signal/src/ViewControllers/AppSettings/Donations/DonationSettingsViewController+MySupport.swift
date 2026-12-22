@@ -584,7 +584,12 @@ extension DonationSettingsViewController {
                     return DonationSubscriptionManager.getSubscriberID(transaction: tx)
                 }
                 if let subscriberId {
-                    try await DonationSubscriptionManager.cancelSubscription(for: subscriberId)
+                    do {
+                        try await DonationSubscriptionManager.cancelSubscription(for: subscriberId)
+                    } catch {
+                        Logger.error("Failed to cancel donation subscription.")
+                        return
+                    }
                 }
                 await self.loadAndUpdateState()
                 await self.showDonateViewController(preferredDonateMode: .monthly)

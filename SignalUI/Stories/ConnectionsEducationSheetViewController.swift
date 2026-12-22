@@ -79,10 +79,18 @@ public class ConnectionsEducationSheetViewController: StackSheetViewController {
 
     let footer: UILabel = {
         let label = UILabel()
-        label.text = OWSLocalizedString(
-            "STORY_SETTINGS_LEARN_MORE_SHEET_FOOTER",
-            comment: "Footer for the explainer sheet for signal connections",
-        )
+        if TSConstants.isUsingLetKnowService {
+            label.text = OWSLocalizedString(
+                "LETKNOW_CONNECTIONS_FOOTER",
+                value: "Your connections can see your name and photo.",
+                comment: "Profile details visible to LetKnow connections.",
+            )
+        } else {
+            label.text = OWSLocalizedString(
+                "STORY_SETTINGS_LEARN_MORE_SHEET_FOOTER",
+                comment: "Footer for the explainer sheet for signal connections",
+            )
+        }
         label.textColor = .label
         label.font = .dynamicTypeBody
         label.numberOfLines = 0

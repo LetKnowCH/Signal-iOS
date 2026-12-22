@@ -709,10 +709,10 @@ public class FingerprintViewController: OWSViewController, OWSNavigationChildCon
     private func shareFingerprint(from fromView: UIView) {
         let compareActivity = CompareSafetyNumbersActivity(delegate: self)
 
-        let shareFormat = NSLocalizedString(
+        let shareFormat = letKnowBrandedText(NSLocalizedString(
             "SAFETY_NUMBER_SHARE_FORMAT",
             comment: "Snippet to share {{safety number}} with a friend. sent e.g. via SMS",
-        )
+        ))
         let shareString = String(format: shareFormat, fingerprint.displayableText)
 
         let activityController = UIActivityViewController(
@@ -867,14 +867,14 @@ private final class KeyTransparencyFirstTimeEducationHeroSheet: HeroSheetViewCon
     init(onContinue: @MainActor @escaping () -> Void) {
         super.init(
             hero: .image(UIImage(named: "safety-number-verification")!),
-            title: OWSLocalizedString(
+            title: letKnowBrandedText(OWSLocalizedString(
                 "SAFETY_NUMBERS_AUTOMATIC_VERIFICATION_EDUCATION_SHEET_TITLE",
                 comment: "Title for a sheet introducing Key Transparency.",
-            ),
-            body: OWSLocalizedString(
+            )),
+            body: letKnowBrandedText(OWSLocalizedString(
                 "SAFETY_NUMBERS_AUTOMATIC_VERIFICATION_EDUCATION_SHEET_BODY",
                 comment: "Body for a sheet introducing Key Transparency.",
-            ),
+            )),
             primaryButton: HeroSheetViewController.Button(
                 title: CommonStrings.continueButton,
                 action: { sheet in

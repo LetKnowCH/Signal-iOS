@@ -26,10 +26,10 @@ public enum ReportSpamUIUtils {
             "MESSAGE_REQUEST_REPORT_CONVERSATION_TITLE",
             comment: "Action sheet title to confirm reporting a conversation as spam via a message request.",
         )
-        let actionSheetMessage = OWSLocalizedString(
+        let actionSheetMessage = letKnowBrandedText(OWSLocalizedString(
             "MESSAGE_REQUEST_REPORT_CONVERSATION_MESSAGE",
             comment: "Action sheet message to confirm reporting a conversation as spam via a message request.",
-        )
+        ))
 
         let actionSheet = ActionSheetController(title: actionSheetTitle, message: actionSheetMessage)
         actionSheet.addAction(

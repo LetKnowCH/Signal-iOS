@@ -23,9 +23,13 @@ public class SignalApp {
         return conversationSplitViewController?.selectedThread != nil
     }
 
-    func showConversationSplitView(appReadiness: AppReadinessSetter) {
+    func showConversationSplitView(appReadiness: AppReadinessSetter, in window: UIWindow? = nil) {
+        guard let window = window ?? CurrentAppContext().mainWindow else {
+            owsFailDebug("Missing window.")
+            return
+        }
         let splitViewController = ConversationSplitViewController(appReadiness: appReadiness)
-        UIApplication.shared.delegate?.window??.rootViewController = splitViewController
+        window.rootViewController = splitViewController
         self.conversationSplitViewController = splitViewController
     }
 
@@ -47,7 +51,12 @@ public class SignalApp {
     }
 
     @MainActor
-    func showLaunchInterface(_ launchInterface: LaunchInterface, appReadiness: AppReadinessSetter, launchStartedAt: TimeInterval) {
+    func showLaunchInterface(
+        _ launchInterface: LaunchInterface,
+        in window: UIWindow,
+        appReadiness: AppReadinessSetter,
+        launchStartedAt: TimeInterval,
+    ) {
         owsPrecondition(appReadiness.isAppReady)
 
         let startupDuration = CACurrentMediaTime() - launchStartedAt
@@ -63,13 +72,18 @@ public class SignalApp {
 
         switch launchInterface {
         case .registration(let registrationLoader, let desiredMode):
-            showRegistration(loader: registrationLoader, desiredMode: desiredMode, appReadiness: appReadiness)
+            showRegistration(
+                loader: registrationLoader,
+                desiredMode: desiredMode,
+                appReadiness: appReadiness,
+                in: window,
+            )
             appReadiness.setUIIsReady()
         case .secondaryProvisioning:
             showSecondaryProvisioning(appReadiness: appReadiness)
             appReadiness.setUIIsReady()
         case .chatList:
-            showConversationSplitView(appReadiness: appReadiness)
+            showConversationSplitView(appReadiness: appReadiness, in: window)
         }
 
         UIViewController.attemptRotationToDeviceOrientation()
@@ -92,7 +106,12 @@ public class SignalApp {
         loader: RegistrationCoordinatorLoader,
         desiredMode: RegistrationMode,
         appReadiness: AppReadinessSetter,
+        in window: UIWindow? = nil,
     ) {
+        guard let window = window ?? CurrentAppContext().mainWindow else {
+            owsFailDebug("Missing window.")
+            return
+        }
         let logger: PrefixedLogger
         switch desiredMode {
         case .registering:
@@ -110,7 +129,7 @@ public class SignalApp {
         }
         let navController = RegistrationNavigationController.withCoordinator(coordinator, appReadiness: appReadiness)
 
-        UIApplication.shared.delegate?.window??.rootViewController = navController
+        window.rootViewController = navController
 
         conversationSplitViewController = nil
     }
@@ -323,7 +342,7 @@ public class SignalApp {
 
         UserNotificationPresenter().clearAllNotifications()
         UIApplication.shared.applicationIconBadgeNumber = 0
-        AppDelegate.updateApplicationShortcutItems(isRegistered: false)
+        AppLifecycleManager.updateApplicationShortcutItems(isRegistered: false)
 
         DebugLogger.shared.wipeLogsAlways(appContext: CurrentAppContext() as! MainAppContext)
     }

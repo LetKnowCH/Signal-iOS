@@ -10186,3 +10186,6 @@
 "LETKNOW_CALL_QUALITY_SURVEY_SUBMIT" = "Отправить оценку";
 
 "LETKNOW_SUPPORT_COMPOSE_EMAIL" = "Написать письмо";
+
+"LETKNOW_CONNECTIONS_FOOTER" = "Ваши контакты могут видеть ваше имя и фото.";
+"LETKNOW_INVOICE_REFERENCE_HINT" = "Укажите идентификатор клиента. Максимум 199 символов.";

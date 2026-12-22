@@ -1358,14 +1358,26 @@ public class BackupArchiveManagerImpl: BackupArchiveManager {
             )
 
             tx.addSyncCompletion { [self] in
-                Task {
+                Task<Void, Never> {
                     // Kick off avatar fetches enqueued during restore.
-                    try await avatarFetcher.runIfNeeded()
+                    do {
+                        try await avatarFetcher.runIfNeeded()
+                    } catch is CancellationError {
+                        return
+                    } catch {
+                        logger.warn("Failed to fetch avatars after backup restore.")
+                    }
                 }
 
-                Task {
+                Task<Void, Never> {
                     // Kick off attachment downloads enqueued during restore.
-                    try await backupAttachmentCoordinator.restoreAttachmentsIfNeeded()
+                    do {
+                        try await backupAttachmentCoordinator.restoreAttachmentsIfNeeded()
+                    } catch is CancellationError {
+                        return
+                    } catch {
+                        logger.warn("Failed to resume backup attachment downloads.")
+                    }
                 }
 
                 // We may have inserted disappearing messages, so we need to let

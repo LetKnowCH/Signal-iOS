@@ -411,6 +411,14 @@ public class _OrphanedAttachmentCleanerImpl_TaskSchedulerWrapper: _OrphanedAttac
     public init() {}
 
     public func task(_ block: @Sendable @escaping () async throws -> Void) {
-        Task(operation: block)
+        Task<Void, Never> {
+            do {
+                try await block()
+            } catch is CancellationError {
+                return
+            } catch {
+                Logger.error("Orphaned attachment cleanup task failed.")
+            }
+        }
     }
 }

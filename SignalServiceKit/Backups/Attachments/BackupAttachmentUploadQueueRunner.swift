@@ -199,7 +199,14 @@ class BackupAttachmentUploadQueueRunnerImpl: BackupAttachmentUploadQueueRunner {
                 switch status {
                 case .expired:
                     Task {
-                        try await taskQueue?.stop()
+                        do {
+                            try await taskQueue?.stop()
+                        } catch is CancellationError {
+                            return
+                        } catch {
+                            Logger.warn("Failed to stop backup attachment upload queue.")
+                            return
+                        }
                     }
                 case .couldNotStart, .success:
                     break

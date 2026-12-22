@@ -31,8 +31,14 @@ public class OWSSyncManager {
                 if TSAccountManagerObjcBridge.isPrimaryDeviceWithMaybeTransaction {
                     // syncAllContactsIfNecessary will skip if nothing has changed,
                     // so this won't yield redundant traffic.
-                    Task {
-                        try await self.syncAllContactsIfNecessary()
+                    Task<Void, Never> {
+                        do {
+                            try await self.syncAllContactsIfNecessary()
+                        } catch is CancellationError {
+                            return
+                        } catch {
+                            Logger.warn("Contact sync failed.")
+                        }
                     }
                 } else {
                     self.sendAllSyncRequestMessagesIfNecessary().catch { (_ error: Error) in
@@ -54,24 +60,42 @@ public class OWSSyncManager {
     @objc
     private func signalAccountsDidChange(_ notification: AnyObject) {
         AssertIsOnMainThread()
-        Task {
-            try await self.syncAllContactsIfNecessary()
+        Task<Void, Never> {
+            do {
+                try await self.syncAllContactsIfNecessary()
+            } catch is CancellationError {
+                return
+            } catch {
+                Logger.warn("Contact sync failed.")
+            }
         }
     }
 
     @objc
     private func registrationStateDidChange(_ notification: AnyObject) {
         AssertIsOnMainThread()
-        Task {
-            try await self.syncAllContactsIfNecessary()
+        Task<Void, Never> {
+            do {
+                try await self.syncAllContactsIfNecessary()
+            } catch is CancellationError {
+                return
+            } catch {
+                Logger.warn("Contact sync failed.")
+            }
         }
     }
 
     @objc
     private func willEnterForeground(_ notification: AnyObject) {
         AssertIsOnMainThread()
-        Task {
-            try await self.syncAllContactsIfFullSyncRequested()
+        Task<Void, Never> {
+            do {
+                try await self.syncAllContactsIfFullSyncRequested()
+            } catch is CancellationError {
+                return
+            } catch {
+                Logger.warn("Contact sync failed.")
+            }
         }
     }
 }
@@ -272,9 +296,17 @@ extension OWSSyncManager: SyncManagerProtocol, SyncManagerProtocolSwift {
             owsFailDebug("Unknown fetch latest type")
         case .localProfile:
             let pendingTask = MessageReceiver.buildPendingTask()
-            Task {
+            Task<Void, Never> {
                 defer { pendingTask.complete() }
-                _ = try await SSKEnvironment.shared.profileManagerRef.fetchLocalUsersProfile(authedAccount: .implicit())
+                do {
+                    _ = try await SSKEnvironment.shared.profileManagerRef.fetchLocalUsersProfile(
+                        authedAccount: .implicit()
+                    )
+                } catch is CancellationError {
+                    return
+                } catch {
+                    Logger.warn("Local profile refresh failed.")
+                }
             }
         case .storageManifest:
             SSKEnvironment.shared.storageServiceManagerRef.restoreOrCreateManifestIfNecessary(

@@ -2118,11 +2118,17 @@ extension AppSetup.FinalContinuation {
             sskEnvironment.smJobQueuesRef.sessionResetJobQueue.start(appContext: appContext)
 
             let preKeyManager = dependenciesBridge.preKeyManager
-            Task {
-                // Rotate ACI keys first since PNI keys may block on incoming messages.
-                // TODO: Don't block ACI operations if PNI operations are blocked.
-                try await preKeyManager.rotatePreKeysOnUpgradeIfNecessary(for: .aci)
-                try await preKeyManager.rotatePreKeysOnUpgradeIfNecessary(for: .pni)
+            Task<Void, Never> {
+                do {
+                    // Rotate ACI keys first since PNI keys may block on incoming messages.
+                    // TODO: Don't block ACI operations if PNI operations are blocked.
+                    try await preKeyManager.rotatePreKeysOnUpgradeIfNecessary(for: .aci)
+                    try await preKeyManager.rotatePreKeysOnUpgradeIfNecessary(for: .pni)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    Logger.error("Failed to rotate pre-keys on upgrade.")
+                }
             }
         }
     }

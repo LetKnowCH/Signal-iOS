@@ -244,10 +244,10 @@ class NicknameEditorViewController: OWSTableViewController2 {
         let titleSection = OWSTableSection(
             title: nil,
             items: [],
-            footerTitle: OWSLocalizedString(
+            footerTitle: letKnowBrandedText(OWSLocalizedString(
                 "NICKNAME_EDITOR_DESCRIPTION",
                 comment: "The description below the title on the profile nickname editor view.",
-            ),
+            )),
         )
         contents.add(titleSection)
 

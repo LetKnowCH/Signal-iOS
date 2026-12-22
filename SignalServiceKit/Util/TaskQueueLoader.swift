@@ -320,7 +320,11 @@ public actor TaskQueueLoader<Runner: TaskRecordRunner & Sendable> {
             onCancel: {
                 continuation.cancel()
                 Task {
-                    try await observerDidCancel(observerId)
+                    do {
+                        try await observerDidCancel(observerId)
+                    } catch {
+                        Logger.error("Failed to handle queue observer cancellation.")
+                    }
                 }
             },
         )

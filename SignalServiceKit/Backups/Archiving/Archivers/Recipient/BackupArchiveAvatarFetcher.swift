@@ -51,10 +51,18 @@ public class BackupArchiveAvatarFetcher {
             ),
         )
         appReadiness.runNowOrWhenMainAppDidBecomeReadyAsync { [weak self] in
-            Task { [weak self] in
-                try await self?.runIfNeeded()
-            }
+            self?.runAvatarFetch()
             self?.startObserving()
+        }
+    }
+
+    private func runAvatarFetch() {
+        Task { [weak self] in
+            do {
+                try await self?.runIfNeeded()
+            } catch {
+                Logger.debug("Failed to fetch avatars: \(error)")
+            }
         }
     }
 
@@ -122,16 +130,12 @@ public class BackupArchiveAvatarFetcher {
 
     @objc
     private func didUpdateRegistrationState() {
-        Task {
-            try await runIfNeeded()
-        }
+        runAvatarFetch()
     }
 
     @objc
     private func reachabililityDidChange() {
-        Task {
-            try await runIfNeeded()
-        }
+        runAvatarFetch()
     }
 
     // MARK: - TaskRunner

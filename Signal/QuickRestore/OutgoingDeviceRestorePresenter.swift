@@ -212,7 +212,7 @@ class OutgoingDeviceRestorePresenter: OutgoingDeviceRestoreInitialPresenter {
 
             if await pushBackupPropmtViewController(presentingViewController: presentingViewController) {
                 await internalNavigationController.dismiss(animated: true)
-                Task { @MainActor in
+                Task { @MainActor [self] in
                     SignalApp.shared.showAppSettings(
                         mode: .backups(
                             onAppearAction: .automaticallyStartBackup(

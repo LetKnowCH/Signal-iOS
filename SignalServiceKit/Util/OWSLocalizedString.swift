@@ -25,3 +25,11 @@ public extension Bundle {
 public func OWSLocalizedString(_ key: String, tableName: String? = nil, value: String = "", comment: String) -> String {
     return NSLocalizedString(key, tableName: tableName, bundle: .main.app, value: value, comment: comment)
 }
+
+/// Use only on localized UI copy, before inserting user content.
+public func letKnowBrandedText(_ text: String) -> String {
+    guard TSConstants.isUsingLetKnowService else { return text }
+    return text.replacingOccurrences(of: "Signal", with: "LetKnow", options: .caseInsensitive)
+        .replacingOccurrences(of: "سيجنال", with: "LetKnow")
+        .replacingOccurrences(of: "سیگنال", with: "LetKnow")
+}

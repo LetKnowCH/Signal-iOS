@@ -653,7 +653,7 @@ class ConversationSettingsViewController: OWSTableViewController2, BadgeCollecti
                 )
 
                 showEndGroupConfirmation(title: nil, description: finalConfirmationDescription, action: {
-                    Task { @MainActor in
+                    Task { @MainActor [self] in
                         do {
                             try await ModalActivityIndicatorViewController.presentAndPropagateResult(from: self) { [weak self] in
                                 guard let self else { return }

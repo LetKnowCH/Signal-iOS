@@ -121,8 +121,14 @@ public class AccountAttributesUpdaterImpl: AccountAttributesUpdater {
             return
         }
         tx.addSyncCompletion {
-            Task {
-                try await self.updateAccountAttributes(updateConfig: updateConfig, authedAccount: authedAccount)
+            Task<Void, Never> {
+                do {
+                    try await self.updateAccountAttributes(updateConfig: updateConfig, authedAccount: authedAccount)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    Logger.warn("Failed to update account attributes.")
+                }
             }
         }
     }

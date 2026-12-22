@@ -1263,7 +1263,7 @@ class BackupSettingsViewController:
             ),
             primaryButton: HeroSheetViewController.Button(
                 title: primaryButtonTitle,
-                action: { sheet in
+                action: { [self] sheet in
                     sheet.dismiss(animated: true) { [weak self] in
                         guard let self else { return }
                         showRecordNewRecoveryKey()

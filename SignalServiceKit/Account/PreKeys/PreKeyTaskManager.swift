@@ -497,8 +497,15 @@ struct PreKeyTaskManager {
             await db.awaitableWrite { tx in
                 self.persistStateAfterUpload(bundle: bundle, tx: tx)
             }
-            Task {
-                try await self.messageProcessor.waitForFetchingAndProcessing()
+            Task<Void, Never> {
+                do {
+                    try await self.messageProcessor.waitForFetchingAndProcessing()
+                } catch is CancellationError {
+                    return
+                } catch {
+                    self.logger.warn("Skipping deferred pre-key cleanup because message processing did not finish.")
+                    return
+                }
                 await self.db.awaitableWrite { tx in self.cullStateAfterMessageProcessing(tx: tx) }
             }
         case let .failure(error) where error.httpStatusCode == 422:
